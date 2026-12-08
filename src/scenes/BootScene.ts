@@ -5,6 +5,7 @@ import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
+import { BG_KEYS, BG_PATHS, CHARACTER_MANIFEST, PROP_MANIFEST } from '@/content/assetManifest';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 
@@ -39,29 +40,18 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
-    // them before drawing your own (see docs/CHARACTERS.md).
-    // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    // this.load.image('demo-npc', 'assets/demo-npc.png');
-    // this.load.spritesheet('demo-enemy', 'assets/demo-enemy.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    //
-    // Your hero: an 8-frame strip, 32×32 per frame (256×32 total).
-    // this.load.spritesheet('my-hero', 'assets/hero.png', {
-    //   frameWidth: 32,
-    //   frameHeight: 32,
-    // });
-    //
-    // NPC or single sprite: a 32×32 PNG with a transparent background.
-    // this.load.image('npc-smith', 'assets/npc-smith.png');
-    //
-    // Then point `PLAYER_SPEC.texture` (src/content/player.ts) or the level
-    // object's `"texture"` at the new key.
+    for (const [levelId, key] of Object.entries(BG_KEYS)) {
+      const path = BG_PATHS[levelId as keyof typeof BG_PATHS];
+      this.load.image(key, path);
+    }
+
+    for (const spec of Object.values(CHARACTER_MANIFEST)) {
+      this.load.atlas(spec.atlasKey, spec.imagePath, spec.atlasPath);
+    }
+
+    for (const prop of Object.values(PROP_MANIFEST)) {
+      this.load.atlas(prop.atlasKey, prop.imagePath, prop.atlasPath);
+    }
   }
 
   create(): void {
