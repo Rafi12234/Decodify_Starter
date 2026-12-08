@@ -82,17 +82,19 @@ export class HudScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-M',toggleMute);
     this.events.once('shutdown',()=>this.input.keyboard?.off('keydown-M',toggleMute));
 
+    // Keep dialogue in the bottom margin, below the normal ground-level sprites.
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 6, '', {
         fontFamily: GAME.FONT,
-        fontSize: '16px',
+        fontSize: '14px',
         color: '#ffffff',
-        backgroundColor: '#0b1220cc',
-        padding: { x: 14, y: 8 },
+        backgroundColor: '#0b1220dd',
+        padding: { x: 10, y: 4 },
         align: 'center',
-        wordWrap: { width: 620 },
+        wordWrap: { width: GAME.WIDTH - 60 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 1)
+      .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
@@ -117,7 +119,9 @@ export class HudScene extends Phaser.Scene {
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
       this.touch = new TouchControls(this,Boolean(level?.mission),this.levelId==='1-2');
-      this.toast.setY(GAME.HEIGHT - 165);
+      // The center gap between movement and action buttons is touch-safe.
+      this.toast.setPosition(GAME.WIDTH * 0.45, GAME.HEIGHT - 6);
+      this.toast.setFontSize(13).setWordWrapWidth(410);
     }
 
     this.events.once('shutdown', () => {
