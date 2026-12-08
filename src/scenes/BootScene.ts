@@ -3,6 +3,7 @@ import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
+import { keeperHints } from '@/ai/keeperHints';
 import { audio } from '@/core/audio';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
@@ -32,6 +33,7 @@ export class BootScene extends Phaser.Scene {
     loadTuningOverrides();
     createGameTextures(this);
     audio.init();
+    keeperHints.init();
     this.scene.start(SCENES.PRELOAD);
   }
 }
