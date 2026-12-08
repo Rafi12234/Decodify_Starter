@@ -72,6 +72,8 @@ Objects are placed in tile units and may sit on empty tiles.
 | `map`         | string[]                       | yes      | Rows of equal length. Max 400×400.                         |
 | `objects`     | object[]                       | no       | Everything that is not a tile.                             |
 | `hint`        | string                         | no       | Toast shown for a few seconds on entry.                    |
+| `background`  | string                         | no       | Static campaign background key (e.g. `bg-lvl1`..`bg-lvl4`). |
+| `mission`     | MissionConfig                  | no       | Campaign mission objectives, timer, and story lines.       |
 
 Validation rules are enforced by `npm run validate`; see
 [Validator](#validator) below.
@@ -138,6 +140,53 @@ passed through untouched — that is how each type gets its own options.
 | `enemy.walker`    | —                   | Patrols, turns at walls and ledges. Stomp to defeat. |
 | `npc.keeper`      | `name`, `lines[]`   | Friendly NPC. Bumps into them to read dialogue.      |
 | `platform.moving` | `dx`, `dy`, `speed` | Glides back and forth. `dx`/`dy` are in tiles.       |
+
+### Campaign object types (`src/data/entityIds.ts`)
+
+| Type | Extra fields | Behaviour |
+| --- | --- | --- |
+| `npc.captive` | `id`, `name`, `spriteKey?`, `lines?` | Caged civilian or Keeper. Press `E` in range to rescue. |
+| `pickup.weapon` | `weaponId` (`guardian-blade` \| `energy-blaster`) | Unlocks weapon in workshop (Level 2). |
+| `pickup.energy` | `amount?` (default `25`) | Restores Guardian energy. |
+| `pickup.fragment` | `id` | Required reactor energy fragment (Level 3). |
+| `pickup.gravity` | — | Grants gravity inversion ability & starts Level 3 timer. |
+| `pickup.crystal` | — | Required Gravity Crystal (Level 2). |
+| `switch.security` | `id` | Security switch activated with `E` (Levels 3–4). |
+| `gate.locked` | `id`, `requires?` (`weapons` \| `switches` \| `rescues`) | Blocks passage until condition is met. |
+| `trigger.city` | — | Starts Level 2 city rescue timer on player overlap. |
+| `core.reactor` | — | Final Gravity Core neutralized after boss defeat (Level 4). |
+| `zone.gravity` | `width?`, `height?` | Optional gravity tutorial/puzzle marker zone. |
+| `hazard.fire` | `width?`, `intervalMs?` | Cycling or steady fire hazard. |
+| `hazard.laser` | `orientation?`, `length?`, `onMs?`, `offMs?`, `warnMs?` | Telegraphed cycling laser beam. |
+| `hazard.debris` | `intervalMs?`, `warnMs?` | Telegraphed falling debris spawner. |
+| `hazard.ceiling-spike` | — | Inverted ceiling spikes for gravity-flipped corridors. |
+| `enemy.mushroom` | `hp?`, `speed?`, `variant?` | Level 1 mushroom beast (stompable). |
+| `enemy.slime` | `hp?`, `speed?`, `variant?` | Level 1 slime patrol (stompable). |
+| `enemy.goblin` | `hp?`, `speed?`, `variant?`, `dropsCrystal?` | Armored goblin warrior (Levels 2, 4). |
+| `enemy.skeleton` | `hp?`, `speed?`, `variant?` | Skeleton soldier (Level 2). |
+| `enemy.flying-eye` | `hp?`, `speed?`, `variant?`, `rangeX?` | Aerial flying eye monster (Levels 2–4). |
+| `enemy.bat` | `hp?`, `speed?`, `variant?` | Mutant lab bat (Level 3). |
+| `enemy.mimic` | `hp?`, `speed?`, `variant?` | Lab mimic enemy (Level 3). |
+| `enemy.elite-skeleton` | `hp?`, `speed?`, `dropsCrystal?` | Fortress elite guard (Level 4). |
+| `enemy.elite-eye` | `hp?`, `speed?` | Enhanced aerial eye (Levels 3–4). |
+| `enemy.wizard` | `hp?`, `speed?` | Optional fortress guardian (Level 4). |
+| `boss.vortex` | `hp?`, `arenaLeft?`, `arenaRight?` | Lord Vortex — Gravity Titan 3-phase boss (Level 4). |
+
+### Mission block (`mission`)
+
+```json
+"mission": {
+  "chapter": 1,
+  "title": "The Beginning of Chaos",
+  "timerSeconds": 180,
+  "timerStart": "level-start",
+  "rescueIds": ["l1-mira", "l1-rowan", "l1-luma", "l1-keeper"],
+  "introLines": ["Meadow World is under attack!"],
+  "outroLines": ["Come to my workshop. We have little time."]
+}
+```
+
+Supported `mission` fields: `chapter` (`1..4`), `title`, `timerSeconds`, `timerStart` (`"level-start" | "city-entry" | "reactor"`), `rescueIds[]`, `switchIds[]`, `fragmentIds[]`, `requiredWeaponIds[]`, `crystalRequired`, `gravityRequired`, `bossRequired`, `coreRequired`, `introLines[]`, `outroLines[]`. Every required ID must match exactly one corresponding spawn in `objects`.
 
 Example with options:
 
