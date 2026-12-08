@@ -29,6 +29,7 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | :--- | :--- | :--- |
 | Move | `A` / `D` or Left / Right | ◀ / ▶ |
 | Jump | `Space`, `W`, `Z`, or Up | ⤒ |
+| Drop through one-way platform | `S` or Down | — |
 | Interact / Rescue / Switch | `E` | E |
 | Guardian Blade (L2+) | `J` | J |
 | Energy Blaster (L2+) | `K` | K |
@@ -38,15 +39,18 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Pause | `Esc` or `P` | ❚❚ |
 | Restart level | `R` | — |
 | Unlock all levels (Level Select) | `U` | — |
+| Tuning panel | `` ` `` / `~` | — |
+| Erase saved progress | `R` twice on the title screen | — |
 
-## Offline AI & Audio
+Touch devices get on-screen controls automatically.
+
+## Campaign Mechanics, AI & Asset Credits
+- **Mission & Rescue System (`src/systems/MissionSystem.ts`)**: Timed chapter rescues, locked gates, security switches, energy fragments, and dual-bound fall checks.
+- **Combat & Gravity (`src/systems/CombatSystem.ts`, `src/entities/Player.ts`)**: Guardian Blade melee (`J`), Energy Blaster (`K`, 10 energy), and signed per-body Gravity Flip (`G`, unlocked in Chapter 3).
+- **Three-Phase Boss (`src/entities/boss/LordVortex.ts`)**: Escalating slam, beam, and polarity phases with chest-core recovery windows.
 - **Keeper Tactical Hints (`src/ai/keeperHints.ts`)**: Pressing `H` (or after 2 deaths in a chapter) immediately displays a deterministic offline hint, optionally upgrading via `src/ai/client.ts` (`/llm/v1`) when a local gateway is running. Zero credentials are bundled; gameplay never blocks when offline.
 - **Audio (`src/core/audio.ts`)**: Event-driven Web Audio SFX and ambient loop with `M` mute toggle.
-- **Asset Credits**: See [docs/CREDITS.md](docs/CREDITS.md).
-| Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
-
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+- **Asset Credits**: Character/boss/background art is original AI-assisted project art (`docs/character-art/`, `public/assets/backgrounds/`), civilians/cages/FX are procedurally generated (`scripts/process-assets.py`), and all audio is synthesized in-browser (`src/core/audio.ts`). See [docs/CREDITS.md](docs/CREDITS.md) for full details.
 
 ## Hackathon rules and judging
 
