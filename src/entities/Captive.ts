@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { ANIM_KEYS, ATLAS_KEYS, CIVILIAN_FRAMES } from '@/content/assetManifest';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -85,6 +86,20 @@ export class Captive extends Phaser.Physics.Arcade.Sprite {
       this.nameLabel.destroy();
       this.promptLabel.destroy();
     });
+
+    // N7: Bind processed Keeper / civilian & cage sprites from assetManifest.
+    if (this.isKeeper && scene.textures.exists(ATLAS_KEYS.keeper)) {
+      this.setVisuals(ATLAS_KEYS.keeper, 'idle-0', ATLAS_KEYS.cage, 'closed-0');
+      if (scene.anims.exists(ANIM_KEYS.keeper.idle)) {
+        this.play(ANIM_KEYS.keeper.idle, true);
+      }
+    } else if (scene.textures.exists(ATLAS_KEYS.civilians)) {
+      const frames = CIVILIAN_FRAMES[this.captiveId];
+      const frame = frames?.[0] ?? 'mira-0';
+      this.setVisuals(ATLAS_KEYS.civilians, frame, ATLAS_KEYS.cage, 'closed-0');
+    } else if (scene.textures.exists(ATLAS_KEYS.cage)) {
+      this.setVisuals(this.texture.key, undefined, ATLAS_KEYS.cage, 'closed-0');
+    }
   }
 
   private drawCageBars(): void {
@@ -145,12 +160,19 @@ export class Captive extends Phaser.Physics.Arcade.Sprite {
     // Open cage visual
     this.cageGraphics.setVisible(false);
     if (this.cageSprite) {
+      if (this.scene.anims.exists(ANIM_KEYS.cage.open)) {
+        this.cageSprite.play(ANIM_KEYS.cage.open);
+      }
       this.scene.tweens.add({
         targets: this.cageSprite,
         alpha: 0,
         y: this.cageSprite.y - 12,
-        duration: 240,
+        duration: 320,
       });
+    }
+
+    if (this.isKeeper && this.scene.anims.exists(ANIM_KEYS.keeper.celebrate)) {
+      this.play(ANIM_KEYS.keeper.celebrate, true);
     }
 
     // Celebrate briefly then fade out safely

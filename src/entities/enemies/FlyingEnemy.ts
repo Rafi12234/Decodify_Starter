@@ -1,4 +1,6 @@
+import { ANIM_KEYS, CHARACTER_MANIFEST, VARIANT_TINTS } from '@/content/assetManifest';
 import { TEX } from '@/core/textures';
+import { ENTITY_TYPES } from '@/data/entityIds';
 import { Enemy } from '@/entities/Enemy';
 import type { EnemyArchetypeConfig } from '@/entities/enemies/enemyConfigs';
 import type { EnemySpawnOverrides } from '@/entities/enemies/GroundEnemy';
@@ -50,6 +52,34 @@ export class FlyingEnemy extends Enemy {
     this.body.setAllowGravity(false);
     this.body.setSize(24, 22);
     this.body.setOffset(4, 5);
+
+    // N7: Bind processed flying-eye atlas & variant tints from assetManifest.
+    const manifest = CHARACTER_MANIFEST.flyingEye;
+    if (scene.textures.exists(manifest.atlasKey)) {
+      const variantTint =
+        config.type === ENTITY_TYPES.enemyEliteEye
+          ? VARIANT_TINTS.eliteEye
+          : config.type === ENTITY_TYPES.enemyBat
+            ? VARIANT_TINTS.enhancedEye
+            : config.type === ENTITY_TYPES.enemyWizard
+              ? 0xf59e0b
+              : undefined;
+      this.clearTint();
+      this.bindVisuals({
+        texture: manifest.atlasKey,
+        defaultFrame: 'hover-0',
+        scale: manifest.displayScale,
+        tint: variantTint,
+        body: manifest.body,
+        anims: {
+          idle: ANIM_KEYS.flyingEye.hover,
+          walk: ANIM_KEYS.flyingEye.hover,
+          attack: ANIM_KEYS.flyingEye.beam,
+          hurt: ANIM_KEYS.flyingEye.hurt,
+          defeat: ANIM_KEYS.flyingEye.defeated,
+        },
+      });
+    }
   }
 
   protected tick(time: number, delta: number): void {

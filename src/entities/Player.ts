@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { ANIM_KEYS, CHARACTER_MANIFEST } from '@/content/assetManifest';
 import { bus } from '@/core/EventBus';
 import { input } from '@/systems/InputManager';
 import {
@@ -98,7 +99,30 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(DEPTH.player);
     this.applyBodyBox();
     this.body.setCollideWorldBounds(false);
-    this.playStateAnim('idle');
+
+    // N6: Bind normalized Guardian hero atlas & animations when preloaded.
+    const heroSpec = CHARACTER_MANIFEST.hero;
+    if (scene.textures.exists(heroSpec.atlasKey)) {
+      this.applyVisualProfile({
+        texture: heroSpec.atlasKey,
+        defaultFrame: 'idle-0',
+        scale: heroSpec.displayScale,
+        body: heroSpec.body,
+        anims: {
+          idle: ANIM_KEYS.hero.idle,
+          run: ANIM_KEYS.hero.run,
+          jump: ANIM_KEYS.hero.jump,
+          fall: ANIM_KEYS.hero.fall,
+          land: ANIM_KEYS.hero.land,
+          attack: ANIM_KEYS.hero.slash,
+          interact: ANIM_KEYS.hero.interact,
+          hurt: ANIM_KEYS.hero.hurt,
+          death: ANIM_KEYS.hero.hurt,
+        },
+      });
+    } else {
+      this.playStateAnim('idle');
+    }
   }
 
   /** Facing direction: 1 = right, -1 = left. */

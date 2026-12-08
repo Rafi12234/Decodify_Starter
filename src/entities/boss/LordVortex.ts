@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { ANIM_KEYS, CHARACTER_MANIFEST } from '@/content/assetManifest';
 import { bus } from '@/core/EventBus';
 import {
   BOSS_CONFIG,
@@ -115,6 +116,25 @@ export class LordVortex extends Phaser.GameObjects.Container implements Damageab
       this.warnRect.destroy();
       this.hazardRect.destroy();
     });
+
+    // N9 visual binding: apply processed Gravity Titan boss atlas when preloaded (H2c/H3b).
+    const bossSpec = CHARACTER_MANIFEST.boss;
+    if (scene.textures.exists(bossSpec.atlasKey)) {
+      this.bindVisuals({
+        texture: bossSpec.atlasKey,
+        defaultFrame: 'idle-0',
+        scale: bossSpec.displayScale,
+        anims: {
+          idle: ANIM_KEYS.boss.idle,
+          walk: ANIM_KEYS.boss.walk,
+          telegraph: ANIM_KEYS.boss.windup,
+          slam: ANIM_KEYS.boss.slam,
+          beam: ANIM_KEYS.boss.beam,
+          hurt: ANIM_KEYS.boss.hurt,
+          defeat: ANIM_KEYS.boss.defeated,
+        },
+      });
+    }
   }
 
   get isAlive(): boolean {

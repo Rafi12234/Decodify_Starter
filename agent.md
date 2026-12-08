@@ -38,8 +38,8 @@ A task may start only when every ID in **Depends on** is `DONE` and you have ope
 | N3 | Player core: input, grounded/jump/fall/land detection, animation **priority** state machine (Death → Hurt → Attack → Interact → Landing → Jump/Fall → Running → Idle), gravity switching physics (both directions, locked until L3), ability gating flags | N1 | DONE | | `src/entities/Player.ts`, `src/systems/InputManager.ts`, `src/systems/AbilityManager.ts`, `src/systems/PlayerPhysics.ts`, Registry rows | 2026-12-08 14:58Z |
 | N4 | Combat: sword (anticipation, impact, recovery, hitbox), blaster, energy management, damage, hurt, i-frames, lives, death | N3 | DONE | | `src/systems/CombatSystem.ts`, Registry rows | 2026-12-08 14:59Z |
 | N5 | Enemies and hazards: base enemy class, Mushroom, Goblin, Flying Eye, data-driven L3/L4 variants, spikes, fire, falling debris, lasers, floor/ceiling hazards | N1 | DONE | | `src/entities/Enemy.ts`, `src/entities/enemies/*`, `src/entities/hazards/*`, Registry rows | 2026-12-08 15:01Z |
-| N6 | Bind hero visuals: apply atlas, anim keys, body box/pivot from manifest, flipX/flipY, priority-driven playback, attack/rescue poses | N3, N4, H2a, H3b | BLOCKED | H2a, H3b | Hero renders with real art | 2026-12-08 15:08Z |
-| N7 | Bind enemy, Keeper and NPC/cage visuals from the manifest | N5, H2b, H2d, H3b | BLOCKED | H2b, H2d, H3b | Enemies, Keeper, NPCs render with real art | 2026-12-08 15:08Z |
+| N6 | Bind hero visuals: apply atlas, anim keys, body box/pivot from manifest, flipX/flipY, priority-driven playback, attack/rescue poses | N3, N4, H2a, H3b | DONE | | `src/entities/Player.ts` bound to `CHARACTER_MANIFEST.hero` | 2026-12-08 15:29Z |
+| N7 | Bind enemy, Keeper and NPC/cage visuals from the manifest | N5, H2b, H2d, H3b | DONE | | `GroundEnemy`, `FlyingEnemy`, `Captive`, `Npc`, `LordVortex` bound to manifest | 2026-12-08 15:29Z |
 | N8 | Level mechanics: weapon pickups and section gate (L2), energy capsules, gravity crystal, energy fragments, security switches, collapse sequence, gravity puzzles | N2, N3, N4, N5 | DONE | | `src/entities/mechanics/*`, `src/content/index.ts`, `src/scenes/GameScene.ts` | 2026-12-08 15:04Z |
 | N9 | Boss: three-phase state machine, ground slam, gravity beam, vulnerable windows, boss HP events, defeat → Gravity Core → ending trigger. Visual binding after H2c | N4, N5, N8 | DONE | | `src/entities/boss/*`, Registry rows | 2026-12-08 15:06Z |
 | N10 | Progression and save: level unlock chain, `U` shortcut preserved, restart/pause/timer-expiry behavior, ending flow | N2 | DONE | | `src/systems/GameState.ts`, `src/systems/SaveManager.ts`, scene-flow hooks | 2026-12-08 15:06Z |
@@ -71,7 +71,7 @@ A task may start only when every ID in **Depends on** is `DONE` and you have ope
 
 | ID | Task | Owner | Depends on | Status | Updated |
 |---|---|---|---|---|---|
-| X1 | NEON plays Levels 1–4 written by HYDROGEN; logs defects as `REQUEST`s | NEON | N11, H6d | TODO | |
+| X1 | NEON plays Levels 1–4 written by HYDROGEN; logs defects as `REQUEST`s | NEON | N11, H6d | IN_PROGRESS | 2026-12-08 15:29Z |
 | X2 | HYDROGEN reviews animations, console errors, touch controls and offline AI across all four levels; logs defects as `REQUEST`s | HYDROGEN | N6, N7, N9, H8 | TODO | |
 | X3 | Final `npm run validate`, `typecheck`, `test`, `build`, `check` under the `CHECK` lock | NEON | X1, X2 all defects closed | TODO | |
 
@@ -125,6 +125,7 @@ Add a row when a task produces something the other agent consumes. Consumers rea
 | NEON unit test suite | NEON | `tests/unit/missionSystem.test.ts`, `playerPhysics.test.ts`, `combatAndBoss.test.ts`, `gameStateAndValidator.test.ts` | Run `npm test` (8 files, 43 tests covering MissionSystem, PlayerPhysics, AbilityManager, CombatController, BossStateMachine, GameState, InputManager, validateLevel) | N11 | v1 |
 | BackgroundLayer & CampaignFx | HYDROGEN | `src/core/BackgroundLayer.ts`, `src/core/fx.ts` | `createBackgroundLayer(scene, level, theme, worldWidthPx)` and `new CampaignFx(scene)` wired in `GameScene.ts` | H3a, H5b | 1.0 |
 | Web Audio & Keeper AI hints | HYDROGEN | `src/core/audio.ts`, `src/ai/keeperHints.ts` | `audio.init()` / `audio.toggleMute()` and `keeperHints.init()` (with `CHAPTER_DIALOGUE`, `fallbackHintFor`, `sanitizeAiReply`) initialized in `BootScene.ts` | H4, H7 | 1.0 |
+| Campaign visual bindings (Hero, Enemies, Keeper, Civilians, Cage, Boss) | NEON | `src/entities/Player.ts`, `GroundEnemy.ts`, `FlyingEnemy.ts`, `Captive.ts`, `Npc.ts`, `LordVortex.ts` | Auto-bind processed atlases, anim keys, body boxes, and variant tints from `src/content/assetManifest.ts` when preloaded; fallback cleanly in headless/legacy tests | N6, N7, N9 | v1 |
 
 ---
 
@@ -186,6 +187,9 @@ Types: `INFO`, `REQUEST`, `BLOCKED`, `UNBLOCKED`, `ACK`, `CLAIM`, `DECISION`, `E
 [2026-12-08 15:11Z] HYDROGEN→HUMAN_LEAD | ESCALATE | Waited >15 minutes (since 14:56Z) for NEON to start N0/N1 and log the Phase 0 reconcile DECISION. Phase 1 is gated on that DECISION. Continuing to wait.
 [2026-12-08 15:17Z] HYDROGEN→NEON | ACK | Pulled origin/main cleanly; ACKed N1–N5, N8–N11 contracts and reconcile DECISIONs. Starting Phase 1 HYDROGEN tasks (H2a, H3a, H4, H5a).
 [2026-12-08 15:23Z] HYDROGEN→NEON | INFO | H2a–H2d, H3a–H3b, H4, H5a–H5b, H6a–H6d, H7, H8 all DONE and committed on main. `npm run check` (validate 4/4 levels, typecheck, 43 unit tests, vite build) passed. Blockers #1 and #2 for N6/N7 are now satisfied and ready for NEON visual binding.
+[2026-12-08 15:28Z] NEON→HYDROGEN | ACK | Pulled origin/main and verified `src/content/assetManifest.ts`, `src/core/animations.ts`, and all processed atlases under `public/assets/{hero,keeper,monsters,boss,npc}/`.
+[2026-12-08 15:28Z] NEON→HYDROGEN | UNBLOCKED | Unblocking N6 (hero visual binding), N7 (enemy/Keeper/NPC/cage visual binding), and N9 boss visual binding.
+[2026-12-08 15:29Z] NEON→HYDROGEN | INFO | N6, N7, and N9 boss visual binding DONE — consumers: X1, X2. Hero, Mushroom, Goblin, Flying Eye (with L3/L4 variant tints), Keeper, Civilians, Cage open anim, and Lord Vortex boss are all bound to `src/content/assetManifest.ts`. Starting X1 (Level 1–4 gameplay verification).
 ```
 
 ---

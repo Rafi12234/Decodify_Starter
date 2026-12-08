@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { ANIM_KEYS, ATLAS_KEYS, CHARACTER_MANIFEST } from '@/content/assetManifest';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -38,6 +39,20 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.body.setOffset(3, 4);
     scene.groups.npcs.add(this);
 
+    // N7: Bind processed Keeper atlas & animations when preloaded.
+    if (!options.texture && scene.textures.exists(ATLAS_KEYS.keeper)) {
+      const keeperSpec = CHARACTER_MANIFEST.keeper;
+      this.setTexture(ATLAS_KEYS.keeper, 'idle-0');
+      this.setScale(keeperSpec.displayScale);
+      this.body.setSize(keeperSpec.body.width, keeperSpec.body.height);
+      this.body.setOffset(keeperSpec.body.offsetX, keeperSpec.body.offsetY);
+      const idleAnim =
+        scene.levelDef?.mission?.chapter === 2 ? ANIM_KEYS.keeper.work : ANIM_KEYS.keeper.idle;
+      if (scene.anims.exists(idleAnim)) {
+        this.play(idleAnim, true);
+      }
+    }
+
     this.label = scene.add
       .text(x, y + 19, this.npcName, {
         fontFamily: GAME.FONT,
@@ -72,6 +87,9 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
     const line = this.lines[this.lineIndex % this.lines.length];
     this.lineIndex += 1;
+    if (this.texture.key === ATLAS_KEYS.keeper && this.scene.anims.exists(ANIM_KEYS.keeper.talk)) {
+      this.play(ANIM_KEYS.keeper.talk, true);
+    }
     this.showBubble(line);
   }
 

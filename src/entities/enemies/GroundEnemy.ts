@@ -1,4 +1,6 @@
+import { ANIM_KEYS, CHARACTER_MANIFEST, VARIANT_TINTS } from '@/content/assetManifest';
 import { TEX } from '@/core/textures';
+import { ENTITY_TYPES } from '@/data/entityIds';
 import { Enemy } from '@/entities/Enemy';
 import type { EnemyArchetypeConfig } from '@/entities/enemies/enemyConfigs';
 import type { GameScene } from '@/scenes/GameScene';
@@ -47,6 +49,39 @@ export class GroundEnemy extends Enemy {
       this.play('walker-walk');
     }
     scene.groups.enemies.add(this);
+
+    // N7: Bind processed monster atlases & animations from assetManifest.
+    const useMushroom =
+      config.type === ENTITY_TYPES.enemyMushroom || config.type === ENTITY_TYPES.enemySlime;
+    const manifest = useMushroom ? CHARACTER_MANIFEST.mushroom : CHARACTER_MANIFEST.goblin;
+    const anims = useMushroom ? ANIM_KEYS.mushroom : ANIM_KEYS.goblin;
+    if (scene.textures.exists(manifest.atlasKey)) {
+      const variantTint =
+        config.type === ENTITY_TYPES.enemySlime
+          ? 0x4ade80
+          : config.type === ENTITY_TYPES.enemyEliteSkeleton
+            ? VARIANT_TINTS.eliteGoblin
+            : config.type === ENTITY_TYPES.enemySkeleton
+              ? 0xe2e8f0
+              : config.type === ENTITY_TYPES.enemyMimic
+                ? 0xf43f5e
+                : undefined;
+      this.clearTint();
+      this.bindVisuals({
+        texture: manifest.atlasKey,
+        defaultFrame: 'idle-0',
+        scale: manifest.displayScale,
+        tint: variantTint,
+        body: manifest.body,
+        anims: {
+          idle: anims.idle,
+          walk: anims.walk,
+          attack: anims.attack,
+          hurt: anims.hurt,
+          defeat: anims.defeated,
+        },
+      });
+    }
   }
 
   protected tick(time: number, _delta: number): void {
