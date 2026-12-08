@@ -21,6 +21,7 @@ export class TouchControls {
     if (rescue) {
       this.makeButton(GAME.WIDTH - 190, GAME.HEIGHT - 65, 35, 'E', 'interact');
       this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 174, 27, '↓', 'down');
+      this.makeButton(GAME.WIDTH - 190, GAME.HEIGHT - 150, 34, 'J', 'melee');
     }
   }
 
@@ -29,7 +30,7 @@ export class TouchControls {
     y: number,
     radius: number,
     glyph: string,
-    action: 'left' | 'right' | 'jump' | 'interact' | 'down',
+    action: 'left' | 'right' | 'jump' | 'interact' | 'down' | 'melee',
   ): void {
     const circle = this.scene.add
       .circle(x, y, radius, 0xffffff, 0.16)
@@ -67,6 +68,7 @@ export class TouchControls {
     input.setTouch('jump', false);
     input.setTouch('interact', false);
     input.setTouch('down', false);
+    input.setTouch('melee', false);
     input.clearTransient();
     this.objects.forEach((object) => object.destroy());
     this.objects = [];

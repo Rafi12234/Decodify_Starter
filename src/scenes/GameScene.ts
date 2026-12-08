@@ -5,6 +5,7 @@ import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { sfx } from '@/core/sfx';
+import { meleeHits } from '@/utils/melee';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
@@ -150,6 +151,7 @@ export class GameScene extends Phaser.Scene {
       this.updateRescue();
     }
     this.player.update(time, delta);
+    this.updateMelee(time);
     this.carryRiders();
 
     if (this.player.y > this.level.heightPx + 120 || this.player.x < -80 || this.player.x > this.level.widthPx + 80) this.killPlayer();
@@ -241,8 +243,33 @@ export class GameScene extends Phaser.Scene {
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
+  private updateMelee(time: number): void {
+    // Always consume the edge so a press cannot carry into another chapter.
+    const pressed = input.consumeMelee();
+    if (this.levelDef.id !== '1-1') return;
+    if (pressed && this.player.beginMelee(time)) sfx.play('slash');
+    if (!this.player.isMeleeActive(time)) return;
+    for (const child of this.groups.enemies.getChildren()) {
+      const enemy = child as Enemy;
+      this.tryMeleeHit(enemy, time);
+    }
+  }
+
+  private tryMeleeHit(enemy: Enemy, time: number): boolean {
+    if (this.levelDef.id !== '1-1' || !enemy.alive || !enemy.active || !enemy.body.enable ||
+        !this.player.isMeleeActive(time) ||
+        !meleeHits(this.player.body, enemy.body, this.player.direction)) return false;
+    // kill() sets alive=false immediately, so overlapping and repeated frames cannot double-award.
+    enemy.kill();
+    gameState.addScore(enemy.points);
+    this.burst(enemy.x, enemy.y, 0x7eefff, 8);
+    this.cameras.main.shake(65, 0.0035);
+    return true;
+  }
+
   private handleEnemy(enemy: Enemy): void {
     if (this.finished || this.dying || !enemy.alive) return;
+    if (this.tryMeleeHit(enemy, this.time.now)) return;
 
     const player = this.player;
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;

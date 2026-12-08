@@ -41,6 +41,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private facing = 1;
   private visualLockUntil = 0;
   private wasGrounded = false;
+  private meleeUntil = 0;
+  private nextMeleeAt = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -85,7 +87,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
     this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
-    if (dir !== 0) {
+    if (dir !== 0 && !this.isMeleeActive(time)) {
       this.facing = dir;
       this.setFlipX(dir < 0);
     }
@@ -133,6 +135,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
   }
 
+  /** Starter blade: short active slash, then recovery. No energy cost. */
+  beginMelee(time: number): boolean {
+    if (this.dead || this.spec.texture !== 'guardian' || time < this.nextMeleeAt ||
+        (time < this.visualLockUntil && this.anims.currentAnim?.key === PLAYER_ANIM.hurt)) return false;
+    this.meleeUntil = time + 150;
+    this.nextMeleeAt = time + 400;
+    this.visualLockUntil = this.meleeUntil;
+    this.play('guardian-slash', true);
+    return true;
+  }
+
+  isMeleeActive(time: number): boolean {
+    return !this.dead && time < this.meleeUntil;
+  }
+
   rescuePose(time: number): void {
     if (this.dead || this.spec.texture !== 'guardian' || time < this.visualLockUntil) return;
     this.play('guardian-rescue', true);
@@ -167,6 +184,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   hurt(fromX: number, time: number): boolean {
     if (this.dead || this.isInvulnerable(time)) return false;
 
+    this.meleeUntil = 0;
     this.invulnUntil = time + TUNING.invulnMs;
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);

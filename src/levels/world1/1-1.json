@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Monsters have captured four civilians! A/D or arrows: move · Space/W/Z/↑: jump (hold for height) · S/↓: drop through · E: rescue · stomp enemies · Esc/P: pause",
+  "hint": "Rescue 4 civilians! A/D or arrows: move · Space/W/Z/↑: jump · S/↓: drop · J: sword slash · E: rescue · stomp enemies · Esc/P: pause",
   "mission": {
     "timerSeconds": 180,
     "timerStart": "level-start",
@@ -203,6 +203,24 @@
     {
       "type": "enemy.mushroom",
       "x": 70,
+      "y": 14,
+      "variant": false
+    },
+    {
+      "type": "enemy.mushroom",
+      "x": 9,
+      "y": 14,
+      "variant": false
+    },
+    {
+      "type": "enemy.mushroom",
+      "x": 45,
+      "y": 14,
+      "variant": true
+    },
+    {
+      "type": "enemy.mushroom",
+      "x": 63,
       "y": 14,
       "variant": false
     },

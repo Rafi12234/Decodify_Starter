@@ -4,7 +4,8 @@ import Phaser from 'phaser';
  * Individually measured crop rectangles (left, top, right, bottom, torso X)
  * on the original 2172×724 RGBA artwork. No equal-width slicing. Canvas
  * performs local image cropping and normalization only, not character drawing.
- * 64×64 frames, fixed body anchor X=32 and foot line Y=52.
+ * Hero frames are 96×64 to fit the slash arc; NPC/enemy frames are 64×64.
+ * All frames keep a centered torso and fixed foot line Y=52.
  */
 type Crop = readonly [number, number, number, number, number];
 const ACTION: Crop[] = [
@@ -30,9 +31,9 @@ const MUSHROOM: Crop[] = [
 ];
 
 const SIZE = 64;
-function normalize(scene: Phaser.Scene,key:string,frames:Array<{source:string;crop:Crop}>,scale:number):void {
+function normalize(scene: Phaser.Scene,key:string,frames:Array<{source:string;crop:Crop}>,scale:number,width=SIZE):void {
   if(scene.textures.exists(key))return;
-  const texture=scene.textures.createCanvas(key,SIZE*frames.length,SIZE);
+  const texture=scene.textures.createCanvas(key,width*frames.length,SIZE);
   if(!texture)throw new Error('Cannot allocate texture '+key);
   const ctx=texture.context;
   ctx.imageSmoothingEnabled=true;
@@ -42,10 +43,10 @@ function normalize(scene: Phaser.Scene,key:string,frames:Array<{source:string;cr
     const [left,top,right,bottom,anchor]=crop;
     if(image.width!==2172||image.height!==724)throw new Error('Unexpected source dimensions: '+source);
     const w=right-left,h=bottom-top;
-    ctx.save();ctx.beginPath();ctx.rect(index*SIZE,0,SIZE,SIZE);ctx.clip();
-    ctx.drawImage(image,left,top,w,h,index*SIZE+32-(anchor-left)*scale,52-h*scale,w*scale,h*scale);
+    ctx.save();ctx.beginPath();ctx.rect(index*width,0,width,SIZE);ctx.clip();
+    ctx.drawImage(image,left,top,w,h,index*width+width/2-(anchor-left)*scale,52-h*scale,w*scale,h*scale);
     ctx.restore();
-    texture.add(index,0,index*SIZE,0,SIZE,SIZE);
+    texture.add(index,0,index*width,0,width,SIZE);
   });
   texture.refresh();
 }
@@ -63,13 +64,14 @@ export function registerCampaignArt(scene:Phaser.Scene):void {
   const move=(i:number)=>({source:'guardian-move-source',crop:MOVEMENT[i]});
   const idle={source:'guardian-action-source',crop:ACTION[0]};
   // 0 idle, 1–4 run, 5 jump, 6 fall, 7 hurt fallback, 8 rescue, 9 land.
-  // The sword source remains available but is not registered as an L1 attack.
-  normalize(scene,'guardian',[idle,move(0),move(1),move(2),move(3),move(5),move(6),idle,move(4),move(7)],0.17);
+  // 10 = sword slash from the original action sheet (pose 7). Extra width preserves the arc.
+  normalize(scene,'guardian',[idle,move(0),move(1),move(2),move(3),move(5),move(6),idle,move(4),move(7),{source:'guardian-action-source',crop:ACTION[1]}],0.17,96);
   normalize(scene,'keeper-custom',KEEPER.map(crop=>({source:'keeper-source',crop})),0.145);
   normalize(scene,'mushroom-custom',MUSHROOM.map(crop=>({source:'mushroom-source',crop})),0.145);
   const make=(key:string,texture:string,indices:number[],fps:number,repeat:number)=>{
     if(!scene.anims.exists(key))scene.anims.create({key,frames:indices.map(frame=>({key:texture,frame})),frameRate:fps,repeat});
   };
+  make('guardian-slash','guardian',[10],1,0);
   make('guardian-rescue','guardian',[8],1,0);
   make('guardian-land','guardian',[9],1,0);
   make('keeper-idle','keeper-custom',[0,1],3,-1);
