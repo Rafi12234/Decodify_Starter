@@ -26,8 +26,8 @@ export const TUNING = {
   /** Top running speed, px/s. */
   maxRun: 265,
 
-  /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity). */
-  jumpVelocity: 650,
+  /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity) ≈ 132px (4.1 tiles). */
+  jumpVelocity: 710,
   /** Multiply upward velocity by this when jump is released early. */
   jumpCut: 0.45,
   /** Grace period after leaving a ledge where a jump still works, ms. */
