@@ -30,6 +30,9 @@ const MUSHROOM: Crop[] = [
   [1656,235,1868,458,1763], [1913,326,2155,461,2031],
 ];
 
+// Individually inspected pose rectangles; wide frames preserve attack effects.
+const GOBLIN: Crop[] = [[0,230,270,508,146],[271,237,520,508,410],[537,235,790,508,680],[799,240,1067,508,945],[1080,239,1340,508,1235],[1343,150,1667,508,1492],[1668,243,1896,508,1776],[1897,315,2172,510,2035]];
+const EYE: Crop[] = [[9,244,278,469,159],[280,264,543,480,427],[545,240,817,469,699],[818,248,1087,476,971],[1089,252,1351,482,1240],[1352,245,1644,478,1492],[1645,251,1905,480,1781],[1910,235,2160,484,2050]];
 const SIZE = 64;
 function normalize(scene: Phaser.Scene,key:string,frames:Array<{source:string;crop:Crop}>,scale:number,width=SIZE):void {
   if(scene.textures.exists(key))return;
@@ -51,6 +54,10 @@ function normalize(scene: Phaser.Scene,key:string,frames:Array<{source:string;cr
   texture.refresh();
 }
 export function preloadCampaignArt(scene:Phaser.Scene):void {
+  scene.load.image('campaign-bg-2','assets/backgrounds/lvl2.png');
+  scene.load.image('goblin-source','assets/characters/source/goblin.png');
+  scene.load.image('eye-source','assets/characters/source/eye.png');
+  for (const name of ['ada','bram','cora','dain','elin']) scene.load.image('civilian-'+name,'assets/characters/civilians/'+name+'.png');
   scene.load.image('campaign-bg-1','assets/backgrounds/lvl1.png');
   scene.load.image('guardian-action-source','assets/characters/source/hero-attack.png');
   scene.load.image('guardian-move-source','assets/characters/source/hero-move.png');
@@ -68,10 +75,16 @@ export function registerCampaignArt(scene:Phaser.Scene):void {
   normalize(scene,'guardian',[idle,move(0),move(1),move(2),move(3),move(5),move(6),idle,move(4),move(7),{source:'guardian-action-source',crop:ACTION[1]}],0.17,96);
   normalize(scene,'keeper-custom',KEEPER.map(crop=>({source:'keeper-source',crop})),0.145);
   normalize(scene,'mushroom-custom',MUSHROOM.map(crop=>({source:'mushroom-source',crop})),0.145);
+  normalize(scene,'goblin-custom',GOBLIN.map(crop=>({source:'goblin-source',crop})),0.14,96);
+  normalize(scene,'eye-custom',EYE.map(crop=>({source:'eye-source',crop})),0.17,96);
   const make=(key:string,texture:string,indices:number[],fps:number,repeat:number)=>{
     if(!scene.anims.exists(key))scene.anims.create({key,frames:indices.map(frame=>({key:texture,frame})),frameRate:fps,repeat});
   };
   make('guardian-slash','guardian',[10],1,0);
+  make('guardian-blast','guardian',[8],1,0);
+  make('keeper-work','keeper-custom',[4,5],4,-1);
+  make('goblin-walk','goblin-custom',[1,2,3,4],8,-1);
+  make('eye-hover','eye-custom',[0,1,2,3],8,-1);
   make('guardian-rescue','guardian',[8],1,0);
   make('guardian-land','guardian',[9],1,0);
   make('keeper-idle','keeper-custom',[0,1],3,-1);
