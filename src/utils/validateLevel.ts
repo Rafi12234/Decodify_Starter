@@ -136,6 +136,29 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
       if (object.type === 'goal') goals.push(object as SpawnSpec);
     });
 
+    if (level.mission !== undefined) {
+      const m = level.mission;
+      if (!isRecord(m) || !isFiniteNumber(m.timerSeconds) || m.timerSeconds <= 0 ||
+          m.timerStart !== 'level-start' || !Array.isArray(m.rescueIds) ||
+          m.rescueIds.length === 0 || m.rescueIds.some(id => typeof id !== 'string' || !id.trim())) {
+        fail('mission needs positive timerSeconds, level-start timerStart and nonempty rescueIds');
+      } else {
+        const ids = new Set(m.rescueIds);
+        if (ids.size !== m.rescueIds.length) fail('mission rescueIds must be unique');
+        const captives = objects.filter(o => isRecord(o) && o.type === 'npc.captive');
+        for (const id of ids) {
+          if (captives.filter(o => o.id === id).length !== 1) fail('mission rescue ID ' + id + ' must have exactly one captive');
+        }
+        for (const c of captives) {
+          if (typeof c.id !== 'string' || !ids.has(c.id)) fail('unexpected captive ID ' + String(c.id));
+          if (typeof c.name !== 'string' || typeof c.texture !== 'string') fail('captive needs name and texture');
+          if (!isFiniteNumber(c.x) || !isFiniteNumber(c.y) || c.x < 0 || c.y < 0 || c.x >= width || c.y >= height) fail('captive is outside the map');
+          else if (kindForChar(level as LevelDef, rows[Math.floor(c.y)]?.[Math.floor(c.x)] ?? '.') === 'solid') fail('captive is inside solid tile');
+        }
+        if (goals.length !== 1) fail('mission level must have exactly one goal');
+      }
+    }
+
     if (goals.length === 0) {
       fail('level has no `goal` object — it can never be completed');
     } else if (goals.length > 1) {

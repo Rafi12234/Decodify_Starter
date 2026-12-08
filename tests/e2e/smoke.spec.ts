@@ -68,9 +68,25 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   const errors = collectErrors(page);
   await bootToLevel(page);
 
-  // Move the player onto the goal instead of playing the whole level. This
-  // tests the completion -> save -> next-level path without a long input
-  // sequence that would be brittle.
+  // First prove the exit is locked, then use actual E presses to free the four captives.
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Game');
+    scene.player.body.reset(scene.level.goal.x, scene.level.goal.y - 30);
+  });
+  await page.waitForTimeout(300);
+  expect(await activeScenes(page)).toContain('Game');
+  for (const id of ['l1-mira','l1-rowan','l1-luma','l1-keeper']) {
+    await page.evaluate((id) => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      const captive = scene.captives.find((c: any) => c.rescueId === id);
+      scene.player.body.reset(captive.x, captive.y - 4);
+    }, id);
+    await page.keyboard.press('e');
+    await page.waitForTimeout(100);
+  }
+  await expect.poll(() => page.evaluate(() => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game').mission.snapshot().rescued)).toBe(4);
   await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const scene = game.scene.getScene('Game');
@@ -111,4 +127,21 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
 
   expect(await activeScenes(page)).toContain('Hud');
   expect(errors, errors.join('\n')).toEqual([]);
+});
+
+
+test('mission timer pauses and R resets the rescue attempt', async ({ page }) => {
+  await bootToLevel(page);
+  const snapshot = () => page.evaluate(() => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game').mission.snapshot());
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).toContain('Pause');
+  const paused = await snapshot();
+  await page.waitForTimeout(1250);
+  expect(await snapshot()).toEqual(paused);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).toContain('Game');
+  await expect.poll(async () => (await snapshot()).remainingSeconds).toBeLessThan(paused.remainingSeconds);
+  await page.keyboard.press('r');
+  await expect.poll(async () => (await snapshot()).rescued).toBe(0);
+  expect((await snapshot()).remainingSeconds).toBeGreaterThanOrEqual(179);
 });

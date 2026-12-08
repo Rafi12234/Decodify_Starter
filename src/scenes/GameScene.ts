@@ -166,7 +166,9 @@ export class GameScene extends Phaser.Scene {
 
   private setupCollisions(): void {
     this.physics.add.collider(this.player, this.level.solids);
-    this.physics.add.collider(this.player, this.level.oneways);
+    // Hold Down/S (or the mobile down button) to drop through one-way platforms.
+    // Solid ground is never bypassed.
+    this.physics.add.collider(this.player, this.level.oneways, undefined, () => !input.down);
     this.physics.add.collider(this.player, this.groups.platforms);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
@@ -258,6 +260,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleSpring(spring: Spring): void {
+    if (this.finished || this.dying) return;
     const player = this.player;
     // Only launch when not already travelling upward: avoids re-triggering.
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;

@@ -17,7 +17,7 @@ class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
   private interactQueued = false;
-  private touch = { left: false, right: false, jump: false, interact: false };
+  private touch = { left: false, right: false, jump: false, interact: false, down: false };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -45,7 +45,7 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = this.touch.interact = false;
+    this.touch.left = this.touch.right = this.touch.jump = this.touch.interact = this.touch.down = false;
     this.clearTransient();
   };
 
@@ -58,7 +58,7 @@ class InputManager {
   }
 
   get down(): boolean {
-    return DOWN_KEYS.some((k) => this.held.has(k));
+    return this.touch.down || DOWN_KEYS.some((k) => this.held.has(k));
   }
 
   /** True while a jump button is held — used for variable jump height. */
@@ -83,7 +83,7 @@ class InputManager {
   }
 
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump' | 'interact', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'interact' | 'down', down: boolean): void {
     const fresh = down && !this.touch[action];
     this.touch[action] = down;
     if (action === 'jump' && fresh) this.jumpQueued = true;
