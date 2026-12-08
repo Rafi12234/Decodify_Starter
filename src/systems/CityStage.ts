@@ -91,6 +91,7 @@ export class CityStage {
     }
     return false;
   }
+  clearShots():void{for(const q of this.shots)q.view.destroy();this.shots=[];}
   enemyShot(x:number,y:number,dir:number){this.makeShot(x+dir*20,y,dir,true);}
   private makeShot(x:number,y:number,dir:number,hostile:boolean){
     const view=this.scene.add.ellipse(x,y,hostile?18:22,hostile?10:7,hostile?0xff68cf:0x63efff).setStrokeStyle(2,0xffffff).setDepth(DEPTH.effects);
@@ -121,10 +122,11 @@ export class CityStage {
       if(d.view.visible){d.view.setY(100+(d.clock-2600)/650*(d.y-100));if(intersects(d.view))this.scene.damagePlayer(d.x);}
     }
     for(let i=this.shots.length-1;i>=0;i--){
-      const q=this.shots[i];q.ttl-=delta;q.view.x+=q.vx*Math.min(delta,50)/1000;
+      const q=this.shots[i],previousX=q.view.x;q.ttl-=delta;q.view.x+=q.vx*Math.min(delta,50)/1000;
       const x=q.view.x,y=q.view.y;
-      let hit=q.ttl<=0||this.scene.level.isSolidAt(x,y)||((this.gate?.body as Phaser.Physics.Arcade.StaticBody|undefined)?.enable===true&&Math.abs(x-this.gateX)<15)||x<0||x>this.scene.level.widthPx;
+      let hit=q.ttl<=0||this.scene.level.isSolidAt(x,y)||((this.gate?.body as Phaser.Physics.Arcade.StaticBody|undefined)?.enable===true&&Math.abs(x-this.gateX)<15)||this.scene.fortress?.blocksShot(x)===true||x<0||x>this.scene.level.widthPx;
       if(!hit&&q.hostile&&Math.abs(p.x-x)<20&&Math.abs(p.body.center.y-y)<22){this.scene.damagePlayer(x);hit=true;}
+      if(!hit&&!q.hostile&&this.scene.fortress?.projectile(previousX,x,y))hit=true;
       if(!hit&&!q.hostile&&this.mission.timerRunning)for(const child of this.scene.groups.enemies.getChildren()){
         const e=child as Enemy;
         if(e.alive&&e.active&&e.body.enable&&x>e.body.left-9&&x<e.body.right+9&&y>e.body.top-6&&y<e.body.bottom+6){this.scene.hitEnemy(e,80,time);hit=true;break;}

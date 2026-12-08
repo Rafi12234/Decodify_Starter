@@ -74,6 +74,14 @@ for(const type of ['pickup.gravity','pickup.lab-fragment','switch.security','gat
     return scene.lab.spawn(spec);
   });
 }
+registerEntity('enemy.elite-guard',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,false,true,'fortress-guard'));
+registerEntity('enemy.elite-eye',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,true,false,'fortress-eye'));
+for(const type of ['gate.fortress','gate.core','boss.vortex','core.reactor']){
+  registerEntity(type,(scene,spec)=>{
+    if(!scene.fortress)throw new Error('Fortress object outside final stage: '+type);
+    return scene.fortress.spawn(spec);
+  });
+}
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).
 // TODO(workshop): register your collectible here (challenge 6).
