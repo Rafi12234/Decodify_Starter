@@ -4,6 +4,8 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
+import { Mushroom } from '@/entities/enemies/Mushroom';
+import { Captive } from '@/entities/Captive';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -46,6 +48,8 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+registerEntity('enemy.mushroom', (scene,spec)=>new Mushroom(scene,spec.x,spec.y,spec.variant===true));
+registerEntity('npc.captive', (scene,spec)=>new Captive(scene,spec.x,spec.y,String(spec.id),String(spec.name),String(spec.texture)));
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

@@ -20,6 +20,8 @@ export class HudScene extends Phaser.Scene {
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
+  private missionText?: Phaser.GameObjects.Text;
+  private toastTimer?: Phaser.Time.TimerEvent;
 
   constructor() {
     super(SCENES.HUD);
@@ -87,6 +89,11 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    this.missionText=undefined;
+    if(level?.mission){
+      this.missionText=this.add.text(GAME.WIDTH/2,55,'',{fontFamily:GAME.MONO,fontSize:'16px',color:'#fff4ba',backgroundColor:'#0b1220e8',padding:{x:12,y:6}}).setOrigin(0.5,0).setDepth(DEPTH.hud);
+      this.refreshMission({remainingSeconds:level.mission.timerSeconds,rescued:0,required:level.mission.rescueIds.length,canExit:false});
+    }
     this.refreshStats();
 
     this.unsubscribers.push(
@@ -94,6 +101,7 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('mission:changed',s=>this.refreshMission(s)),
     );
 
     if (level?.hint) {
@@ -101,10 +109,11 @@ export class HudScene extends Phaser.Scene {
     }
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
-      this.touch = new TouchControls(this);
+      this.touch = new TouchControls(this,Boolean(level?.mission));
     }
 
     this.events.once('shutdown', () => {
+      this.toastTimer?.remove(false);this.toastTimer=undefined;
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
       this.touch?.destroy();
@@ -120,7 +129,12 @@ export class HudScene extends Phaser.Scene {
     this.livesText.setText(filled + empty);
   }
 
+  private refreshMission(s:import('@/types').MissionSnapshot):void {
+    const minutes=Math.floor(s.remainingSeconds/60),seconds=String(s.remainingSeconds%60).padStart(2,'0');
+    this.missionText?.setText('RESCUED '+s.rescued+'/'+s.required+'   •   '+minutes+':'+seconds+'   •   '+(s.canExit?'EXIT OPEN':'FIND CAPTIVES')).setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');
+  }
   private showToast(text: string): void {
+    this.toastTimer?.remove(false);
     this.tweens.killTweensOf(this.toast);
     this.toast.setText(text).setAlpha(0);
 
@@ -129,7 +143,7 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.toastTimer=this.time.delayedCall(4200, () => {
           this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
         });
       },

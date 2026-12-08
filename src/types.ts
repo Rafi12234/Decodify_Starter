@@ -29,6 +29,17 @@ export interface SpawnSpec {
  * A level is plain JSON: a rectangular ASCII map plus a list of objects.
  * See docs/LEVEL_FORMAT.md for a guided tour.
  */
+export interface MissionDef {
+  timerSeconds: number;
+  timerStart: 'level-start';
+  rescueIds: string[];
+}
+export interface MissionSnapshot {
+  remainingSeconds: number;
+  rescued: number;
+  required: number;
+  canExit: boolean;
+}
 export interface LevelDef {
   id: string;
   world: number;
@@ -47,6 +58,7 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  mission?: MissionDef;
 }
 
 export type ThemeName = 'meadow' | 'cave' | 'dusk';
@@ -76,6 +88,7 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  'mission:changed': MissionSnapshot;
   'tuning:changed': { key: string; value: number };
 }
 

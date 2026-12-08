@@ -14,16 +14,22 @@ class GameState {
   /** Coins collected in the current level (saved as the level best). */
   levelCoins = 0;
   currentLevelId = '';
+  private attemptBase = { coins: 0, score: 0 };
 
   startRun(levelId: string): void {
     this.lives = 3;
     this.coins = 0;
     this.score = 0;
+    this.currentLevelId = '';
     this.startLevel(levelId);
   }
 
   /** Entering a new level keeps lives/score, resets per-level counters. */
   startLevel(levelId: string): void {
+    if (this.currentLevelId === levelId) {
+      this.coins = this.attemptBase.coins;
+      this.score = this.attemptBase.score;
+    } else this.attemptBase = { coins: this.coins, score: this.score };
     this.currentLevelId = levelId;
     this.levelCoins = 0;
   }

@@ -16,6 +16,8 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
+import { MissionSystem } from '@/systems/MissionSystem';
+import type { Captive } from '@/entities/Captive';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
@@ -45,6 +47,11 @@ export class GameScene extends Phaser.Scene {
   level!: LevelManager;
   player!: Player;
   levelDef!: LevelDef;
+  captives: Captive[] = [];
+  mission?: MissionSystem;
+  private lastMissionSecond = -1;
+  private goalLabel?: Phaser.GameObjects.Text;
+  private lastGoalNotice = -10000;
 
   private finished = false;
   private dying = false;
@@ -68,13 +75,20 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
+    this.captives=[];
+    this.mission=def.mission?new MissionSystem(def.mission):undefined;
+    this.lastMissionSecond=-1;this.lastGoalNotice=-10000;this.goalLabel=undefined;
     gameState.startLevel(def.id);
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
 
     const theme = resolveTheme(def.theme);
-    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    if(def.id==='1-1' && this.textures.exists('campaign-bg-1')) {
+      const bg=this.add.image(GAME.WIDTH/2,GAME.HEIGHT/2,'campaign-bg-1');
+      bg.setScale(Math.max(GAME.WIDTH/bg.width,GAME.HEIGHT/bg.height)).setScrollFactor(0).setDepth(DEPTH.background);
+      this.add.rectangle(0,0,GAME.WIDTH,GAME.HEIGHT,0x0b1220,0.16).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.background+1);
+    } else createBackground(this,theme,(def.map[0]?.length??0)*GAME.TILE_SIZE);
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
@@ -87,6 +101,10 @@ export class GameScene extends Phaser.Scene {
 
     this.level = new LevelManager(this, def);
     this.level.build();
+    if(this.mission && this.level.goal) {
+      this.goalLabel=this.add.text(this.level.goal.x,this.level.goal.y-60,'',{fontFamily:GAME.FONT,fontSize:'14px',color:'#ffd166',backgroundColor:'#0b1220',padding:{x:6,y:4}}).setOrigin(0.5).setDepth(DEPTH.items+2);
+      this.refreshMission();
+    }
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
@@ -124,10 +142,16 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    if(this.mission) {
+      this.mission.tick(delta);
+      if(this.mission.snapshot().remainingSeconds!==this.lastMissionSecond)this.refreshMission();
+      if(this.mission.expired){bus.emit('toast',{text:'Time is up! Retry the rescue mission.'});this.killPlayer();return;}
+      this.updateRescue();
+    }
     this.player.update(time, delta);
     this.carryRiders();
 
-    if (this.player.y > this.level.heightPx + 120) this.killPlayer();
+    if (this.player.y > this.level.heightPx + 120 || this.player.x < -80 || this.player.x > this.level.widthPx + 80) this.killPlayer();
   }
 
   /* ------------------------------------------------------------- setup */
@@ -181,7 +205,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -191,14 +215,30 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------- interaction */
 
+  private refreshMission():void {
+    if(!this.mission)return;
+    const s=this.mission.snapshot();this.lastMissionSecond=s.remainingSeconds;
+    this.goalLabel?.setText(s.canExit?'EXIT OPEN':'LOCKED '+s.rescued+'/'+s.required).setColor(s.canExit?'#8df7d0':'#ffd166');
+    if(this.level.goal){if(s.canExit)this.level.goal.clearTint();else this.level.goal.setTint(0xb5a096);}
+    bus.emit('mission:changed',s);
+  }
+  private updateRescue():void {
+    if(!this.mission)return;
+    const near=this.captives.filter(c=>c.active&&c.near(this.player.x,this.player.y)).sort((a,b)=>Math.hypot(a.x-this.player.x,a.y-this.player.y)-Math.hypot(b.x-this.player.x,b.y-this.player.y))[0];
+    for(const c of this.captives)if(c.active)c.highlight(c===near);
+    if(!input.consumeInteract()||!near||!this.mission.rescue(near.rescueId))return;
+    near.release();gameState.addScore(100);
+    this.burst(near.x,near.y-15,0x7ef2d0,12);this.refreshMission();
+    bus.emit('toast',{text:near.npcName==='Keeper'?'Keeper: These creatures follow someone’s orders. Come to my workshop!':near.npcName+' is safe! +100 points'+(this.mission.canExit()?' — exit open!':'')});
+  }
   private handleCoin(coin: Coin): void {
-    if (!coin.collect()) return;
+    if (this.finished || this.dying || !coin.collect()) return;
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
   private handleEnemy(enemy: Enemy): void {
-    if (!enemy.alive) return;
+    if (this.finished || this.dying || !enemy.alive) return;
 
     const player = this.player;
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
@@ -244,11 +284,15 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
-    this.time.delayedCall(120, () => this.finishRun('gameover'));
+    this.finishRun('gameover');
   }
 
   private completeLevel(): void {
     if (this.finished || this.dying) return;
+    if(this.mission&&!this.mission.canExit()){
+      if(this.time.now-this.lastGoalNotice>1800){this.lastGoalNotice=this.time.now;const s=this.mission.snapshot();bus.emit('toast',{text:'Exit locked — rescue all civilians first ('+s.rescued+'/'+s.required+').'});}
+      return;
+    }
     this.finished = true;
 
     this.player.body.setVelocity(0, 0);

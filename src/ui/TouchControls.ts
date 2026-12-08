@@ -11,12 +11,14 @@ import { input } from '@/systems/InputManager';
 export class TouchControls {
   private objects: Phaser.GameObjects.GameObject[] = [];
 
-  constructor(private scene: Phaser.Scene) {
-    scene.input.addPointer(3);
+  constructor(private scene: Phaser.Scene, rescue = false) {
+    const missing = Math.max(0, 4 - scene.input.manager.pointers.length);
+    if (missing) scene.input.addPointer(missing);
 
     this.makeButton(76, GAME.HEIGHT - 76, 38, '◀', 'left');
     this.makeButton(168, GAME.HEIGHT - 76, 38, '▶', 'right');
     this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 92, 46, '⤒', 'jump');
+    if (rescue) this.makeButton(GAME.WIDTH - 190, GAME.HEIGHT - 65, 35, 'E', 'interact');
   }
 
   private makeButton(
@@ -24,7 +26,7 @@ export class TouchControls {
     y: number,
     radius: number,
     glyph: string,
-    action: 'left' | 'right' | 'jump',
+    action: 'left' | 'right' | 'jump' | 'interact',
   ): void {
     const circle = this.scene.add
       .circle(x, y, radius, 0xffffff, 0.16)
@@ -60,6 +62,8 @@ export class TouchControls {
     input.setTouch('left', false);
     input.setTouch('right', false);
     input.setTouch('jump', false);
+    input.setTouch('interact', false);
+    input.clearTransient();
     this.objects.forEach((object) => object.destroy());
     this.objects = [];
   }
