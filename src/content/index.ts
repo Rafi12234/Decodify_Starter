@@ -60,6 +60,15 @@ for (const type of ['pickup.weapon','pickup.energy','pickup.fragment','gate.lock
     return scene.city.spawn(spec);
   });
 }
+registerEntity('enemy.mutant-bat',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,true,false,'bat'));
+registerEntity('enemy.mimic',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,false,false,'mimic'));
+registerEntity('enemy.enhanced-eye',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,true,false,'enhanced-eye'));
+for(const type of ['pickup.gravity','pickup.lab-fragment','switch.security','gate.lab','hazard.ceiling-spike','hazard.toxic','hazard.laser','lab.log']){
+  registerEntity(type,(scene,spec)=>{
+    if(!scene.lab)throw new Error('Lab object outside lab stage: '+type);
+    return scene.lab.spawn(spec);
+  });
+}
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).
 // TODO(workshop): register your collectible here (challenge 6).

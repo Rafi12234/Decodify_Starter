@@ -54,6 +54,7 @@ function normalize(scene: Phaser.Scene,key:string,frames:Array<{source:string;cr
   texture.refresh();
 }
 export function preloadCampaignArt(scene:Phaser.Scene):void {
+  scene.load.image('campaign-bg-3','assets/backgrounds/lvl3.png');
   scene.load.image('campaign-bg-2','assets/backgrounds/lvl2.png');
   scene.load.image('goblin-source','assets/characters/source/goblin.png');
   scene.load.image('eye-source','assets/characters/source/eye.png');

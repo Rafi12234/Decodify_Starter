@@ -12,6 +12,7 @@ import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import { CityEnemy } from '@/entities/enemies/CityEnemy';
 import { CityStage } from '@/systems/CityStage';
+import { LabStage } from '@/systems/LabStage';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
@@ -54,8 +55,10 @@ export class GameScene extends Phaser.Scene {
   captives: Captive[] = [];
   mission?: MissionSystem;
   city?: CityStage;
+  lab?: LabStage;
   private meleeTargets = new Set<Enemy>();
   private lastMissionSecond = -1;
+  private lastGravityReady = false;
   private goalLabel?: Phaser.GameObjects.Text;
   private lastGoalNotice = -10000;
 
@@ -82,17 +85,17 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.platformPrev.clear();
     this.captives=[];
-    this.city=undefined;this.meleeTargets.clear();
+    this.city=undefined;this.lab=undefined;this.meleeTargets.clear();
     this.mission=def.mission?new MissionSystem(def.mission):undefined;
-    this.lastMissionSecond=-1;this.lastGoalNotice=-10000;this.goalLabel=undefined;
+    this.lastMissionSecond=-1;this.lastGravityReady=false;this.lastGoalNotice=-10000;this.goalLabel=undefined;
     gameState.startLevel(def.id);
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
 
     const theme = resolveTheme(def.theme);
-    const bgKey=def.id==='1-2'?'campaign-bg-2':'campaign-bg-1';
-    if((def.id==='1-1'||def.id==='1-2') && this.textures.exists(bgKey)) {
+    const bgKey='campaign-bg-'+def.id.split('-')[1];
+    if(this.textures.exists(bgKey)) {
       const bg=this.add.image(GAME.WIDTH/2,GAME.HEIGHT/2,bgKey);
       bg.setScale(Math.max(GAME.WIDTH/bg.width,GAME.HEIGHT/bg.height)).setScrollFactor(0).setDepth(DEPTH.background);
       this.add.rectangle(0,0,GAME.WIDTH,GAME.HEIGHT,0x0b1220,0.16).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.background+1);
@@ -108,15 +111,15 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.level = new LevelManager(this, def);
-    if(def.id==='1-2'&&this.mission)this.city=new CityStage(this);
+    if((def.id==='1-2'||def.id==='1-3')&&this.mission)this.city=new CityStage(this);
+    if(def.id==='1-3'&&this.mission)this.lab=new LabStage(this);
     this.level.build();
+    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    this.player = createPlayer(this, spawn.x, spawn.y);
     if(this.mission && this.level.goal) {
       this.goalLabel=this.add.text(this.level.goal.x,this.level.goal.y-60,'',{fontFamily:GAME.FONT,fontSize:'14px',color:'#ffd166',backgroundColor:'#0b1220',padding:{x:6,y:4}}).setOrigin(0.5).setDepth(DEPTH.items+2);
       this.refreshMission();
     }
-
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
-    this.player = createPlayer(this, spawn.x, spawn.y);
 
     this.setupCamera();
     this.setupCollisions();
@@ -154,16 +157,22 @@ export class GameScene extends Phaser.Scene {
     if(this.mission) {
       this.mission.tick(delta);
       if(this.mission.snapshot().remainingSeconds!==this.lastMissionSecond)this.refreshMission();
-      if(this.mission.expired){bus.emit('toast',{text:'Time is up! Retry the rescue mission.'});this.killPlayer();return;}
+      if(this.mission.expired){bus.emit('toast',{text:this.lab?'The reactor collapsed! Retry the laboratory.':'Time is up! Retry the rescue mission.'});this.killPlayer();return;}
       this.updateRescue();
     }
+    const flip=input.consumeGravity();
+    this.lab?.update(time,delta,flip);
     this.player.update(time, delta);
     this.updateMelee(time);
     const blast=input.consumeBlast();
     this.city?.update(time,delta,blast);
+    if(this.lab && this.player.gravityUnlocked) {
+      const ready=this.player.canFlipGravity(time);
+      if(ready!==this.lastGravityReady)this.refreshMission();
+    }
     this.carryRiders();
 
-    if (this.player.y > this.level.heightPx + 120 || this.player.x < -80 || this.player.x > this.level.widthPx + 80) this.killPlayer();
+    if (this.player.y > this.level.heightPx + 120 || this.player.y < -120 || this.player.x < -80 || this.player.x > this.level.widthPx + 80) this.killPlayer();
   }
 
   /* ------------------------------------------------------------- setup */
@@ -232,7 +241,8 @@ export class GameScene extends Phaser.Scene {
   refreshMission():void {
     if(!this.mission)return;
     const s=this.mission.snapshot();this.lastMissionSecond=s.remainingSeconds;
-    this.goalLabel?.setText(s.canExit?'EXIT OPEN':'LOCKED '+s.rescued+'/'+s.required+(this.city?' • CRYSTAL '+(s.fragments??0)+'/1':'')).setColor(s.canExit?'#8df7d0':'#ffd166');
+    if(this.lab){s.gravityDirection=this.player?.gravitySign??1;s.gravityReady=this.player?.canFlipGravity(this.time.now)??false;this.lastGravityReady=s.gravityReady;}
+    this.goalLabel?.setText(s.canExit?'EXIT OPEN':this.lab?'LOCKED • FRAGMENTS '+(s.fragments??0)+'/3 • SWITCHES '+(s.switches??0)+'/2':'LOCKED '+s.rescued+'/'+s.required+(this.city?' • CRYSTAL '+(s.fragments??0)+'/1':'')).setColor(s.canExit?'#8df7d0':'#ffd166');
     if(this.level.goal){if(s.canExit)this.level.goal.clearTint();else this.level.goal.setTint(0xb5a096);}
     bus.emit('mission:changed',s);
   }
@@ -241,7 +251,7 @@ export class GameScene extends Phaser.Scene {
     const near=this.captives.filter(c=>c.active&&c.near(this.player.x,this.player.y)).sort((a,b)=>Math.hypot(a.x-this.player.x,a.y-this.player.y)-Math.hypot(b.x-this.player.x,b.y-this.player.y))[0];
     for(const c of this.captives)if(c.active)c.highlight(c===near);
     if(!input.consumeInteract())return;
-    if(this.city?.interact())return;
+    if(this.lab?.interact()||this.city?.interact())return;
     if(!near||!this.mission.rescue(near.rescueId))return;
     near.release();this.player.rescuePose(this.time.now);gameState.addScore(100);sfx.play('rescue');
     this.burst(near.x,near.y-15,0x7ef2d0,12);this.refreshMission();
@@ -292,7 +302,9 @@ export class GameScene extends Phaser.Scene {
     if (this.tryMeleeHit(enemy, this.time.now) || (this.player.isMeleeActive(this.time.now)&&this.meleeTargets.has(enemy))) return;
 
     const player = this.player;
-    const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
+    const stomping = player.gravitySign === 1
+      ? player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18
+      : player.body.velocity.y < -40 && player.body.top >= enemy.body.bottom - 18;
 
     if (stomping) {
       this.hitEnemy(enemy,60,this.time.now);
@@ -310,7 +322,7 @@ export class GameScene extends Phaser.Scene {
     if (this.finished || this.dying) return;
     const player = this.player;
     // Only launch when not already travelling upward: avoids re-triggering.
-    if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
+    if (player.gravitySign * player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
     sfx.play('spring');
     player.springBounce();
@@ -342,7 +354,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     if(this.mission&&!this.mission.canExit()){
-      if(this.time.now-this.lastGoalNotice>1800){this.lastGoalNotice=this.time.now;const s=this.mission.snapshot();bus.emit('toast',{text:'Exit locked — complete all objectives ('+s.rescued+'/'+s.required+' rescued'+(this.city?', gravity crystal required':'')+').'});}
+      if(this.time.now-this.lastGoalNotice>1800){this.lastGoalNotice=this.time.now;const s=this.mission.snapshot();bus.emit('toast',{text:this.lab?'Exit locked — collect all three fragments and activate both switches.':'Exit locked — complete all objectives ('+s.rescued+'/'+s.required+' rescued'+(this.city?', gravity crystal required':'')+').'});}
       return;
     }
     this.finished = true;
@@ -420,7 +432,7 @@ export class GameScene extends Phaser.Scene {
       this.platformPrev.set(platform, { x: platform.x, y: platform.y });
       if (dx === 0 && dy === 0) continue;
 
-      if (!body.blocked.down) continue;
+      if (this.player.gravitySign!==1 || !body.blocked.down) continue;
       if (Math.abs(body.bottom - platformBody.top) > 8) continue;
       if (body.right <= platformBody.left || body.left >= platformBody.right) continue;
 

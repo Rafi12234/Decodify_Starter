@@ -49,6 +49,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     if(complete&&data.levelId==='1-2')this.add.text(GAME.WIDTH/2,205,'The gravity crystal reveals Vortex’s secret laboratory…',{fontFamily:GAME.FONT,fontSize:'15px',color:'#d8b4ff'}).setOrigin(0.5).setDepth(DEPTH.overlay);
+    if(complete&&data.levelId==='1-3')this.add.text(GAME.WIDTH/2,205,'Vortex: Keeper is mine. Come to the fortress if you dare.',{fontFamily:GAME.FONT,fontSize:'15px',color:'#d8b4ff'}).setOrigin(0.5).setDepth(DEPTH.overlay);
     const lines = complete
       ? [
           `Coins collected   ${data.coins}`,

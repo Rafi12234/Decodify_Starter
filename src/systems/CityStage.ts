@@ -103,7 +103,7 @@ export class CityStage {
     }
     if(blast&&time>=this.blastCooldown){
       if(this.mission.spendBlast()){
-        this.blastCooldown=time+600;this.makeShot(p.x+p.direction*22,p.y-4,p.direction,false);p.blastPose(time);sfx.play('blast');this.scene.refreshMission();
+        this.blastCooldown=time+600;this.makeShot(p.x+p.direction*22,p.body.center.y,p.direction,false);p.blastPose(time);sfx.play('blast');this.scene.refreshMission();
       }else this.announce('Blaster not equipped or energy empty. Collect energy capsules.');
     }
     for(const item of this.pickups){
@@ -123,8 +123,8 @@ export class CityStage {
     for(let i=this.shots.length-1;i>=0;i--){
       const q=this.shots[i];q.ttl-=delta;q.view.x+=q.vx*Math.min(delta,50)/1000;
       const x=q.view.x,y=q.view.y;
-      let hit=q.ttl<=0||this.scene.level.isSolidAt(x,y)||(!this.mission.equipped&&Math.abs(x-this.gateX)<15)||x<0||x>this.scene.level.widthPx;
-      if(!hit&&q.hostile&&Math.abs(p.x-x)<20&&Math.abs(p.y-y)<22){this.scene.damagePlayer(x);hit=true;}
+      let hit=q.ttl<=0||this.scene.level.isSolidAt(x,y)||((this.gate?.body as Phaser.Physics.Arcade.StaticBody|undefined)?.enable===true&&Math.abs(x-this.gateX)<15)||x<0||x>this.scene.level.widthPx;
+      if(!hit&&q.hostile&&Math.abs(p.x-x)<20&&Math.abs(p.body.center.y-y)<22){this.scene.damagePlayer(x);hit=true;}
       if(!hit&&!q.hostile&&this.mission.timerRunning)for(const child of this.scene.groups.enemies.getChildren()){
         const e=child as Enemy;
         if(e.alive&&e.active&&e.body.enable&&x>e.body.left-9&&x<e.body.right+9&&y>e.body.top-6&&y<e.body.bottom+6){this.scene.hitEnemy(e,80,time);hit=true;break;}
