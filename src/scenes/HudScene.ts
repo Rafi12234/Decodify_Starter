@@ -101,16 +101,16 @@ export class HudScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-M',toggleMute);
     this.events.once('shutdown',()=>this.input.keyboard?.off('keydown-M',toggleMute));
 
-    // Keep dialogue in the bottom margin, below the normal ground-level sprites.
+    // Keep captions minimal and anchored to the very bottom edge so they never block gameplay.
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 6, '', {
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 4, '', {
         fontFamily: GAME.FONT,
-        fontSize: '14px',
-        color: '#ffffff',
-        backgroundColor: '#0b1220dd',
-        padding: { x: 10, y: 4 },
+        fontSize: '12px',
+        color: '#f1f5f9',
+        backgroundColor: '#0b122099',
+        padding: { x: 8, y: 3 },
         align: 'center',
-        wordWrap: { width: GAME.WIDTH - 60 },
+        wordWrap: { width: GAME.WIDTH - 120 },
       })
       .setOrigin(0.5, 1)
       .setScrollFactor(0)
@@ -119,7 +119,7 @@ export class HudScene extends Phaser.Scene {
 
     this.missionText=undefined;
     if(level?.mission){
-      this.missionText=this.add.text(GAME.WIDTH/2,55,'',{fontFamily:GAME.MONO,fontSize:'16px',color:'#fff4ba',backgroundColor:'#0b1220e8',padding:{x:12,y:6}}).setOrigin(0.5,0).setDepth(DEPTH.hud);
+      this.missionText=this.add.text(GAME.WIDTH/2,44,'',{fontFamily:GAME.MONO,fontSize:'13px',color:'#fff4ba',backgroundColor:'#0b122099',padding:{x:8,y:3}}).setOrigin(0.5,0).setDepth(DEPTH.hud);
       this.refreshMission({remainingSeconds:level.mission.timerSeconds,rescued:0,required:level.mission.rescueIds.length,canExit:false,...(this.levelId==='1-2'?{timerRunning:false,weapons:0,energy:0,fragments:0,fragmentsRequired:1}:this.levelId==='1-3'?{timerRunning:false,weapons:2,energy:100,fragments:0,fragmentsRequired:3,switches:0,switchesRequired:2,gravityUnlocked:false,gravityDirection:1,gravityReady:false}:{})});
     }
     this.refreshStats();
@@ -173,7 +173,7 @@ export class HudScene extends Phaser.Scene {
     if(this.levelId==='1-2'){
       this.missionText?.setText(s.timerRunning?'RESCUED '+s.rescued+'/'+s.required+'  •  '+minutes+':'+seconds+'  •  ENERGY '+(s.energy??0)+'  •  CRYSTAL '+(s.fragments??0)+'/1  •  J / K':'WORKSHOP  •  EQUIP '+(s.weapons??0)+'/2  •  E: COLLECT  •  TIMER NOT STARTED').setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');return;
     }
-    this.missionText?.setText('RESCUED '+s.rescued+'/'+s.required+'   •   '+minutes+':'+seconds+'   •   '+(s.canExit?'EXIT OPEN':'FIND CAPTIVES')+(this.levelId==='1-1'?'   •   J: ATTACK':'')).setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');
+    this.missionText?.setText('RESCUED '+s.rescued+'/'+s.required+' • '+minutes+':'+seconds+' • '+(s.canExit?'EXIT OPEN':'FIND CAPTIVES')).setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');
   }
   private showToast(text: string): void {
     this.toastTimer?.remove(false);
@@ -185,8 +185,8 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.toastTimer=this.time.delayedCall(4200, () => {
-          this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
+        this.toastTimer=this.time.delayedCall(2400, () => {
+          this.tweens.add({ targets: this.toast, alpha: 0, duration: 300 });
         });
       },
     });

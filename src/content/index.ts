@@ -49,7 +49,12 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
-registerEntity('enemy.mushroom', (scene,spec)=>new Mushroom(scene,spec.x,spec.y,spec.variant===true));
+registerEntity('enemy.mushroom', (scene, spec) => {
+  const ts = scene.level?.tileSize ?? 32;
+  const minX = typeof spec.minX === 'number' ? spec.minX * ts + ts / 2 : undefined;
+  const maxX = typeof spec.maxX === 'number' ? spec.maxX * ts + ts / 2 : undefined;
+  return new Mushroom(scene, spec.x, spec.y, spec.variant === true, minX, maxX);
+});
 registerEntity('npc.captive', (scene,spec)=>new Captive(scene,spec.x,spec.y,String(spec.id),String(spec.name),String(spec.texture)));
 
 registerEntity('enemy.goblin',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,false,spec.elite===true));
