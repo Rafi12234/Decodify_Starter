@@ -1,5 +1,5 @@
 # Level 3 — The Gravity Awakening
-Branch: Rafi-Samanta. Implementation commits use the connected Samanta503 account. This chapter follows GAME_DESIGN.md; Level 4 is not implemented yet.
+Branch: Rafi-Samanta. Implementation commits use the connected Samanta503 account. This chapter follows GAME_DESIGN.md; Level 4 is implemented separately in LEVEL4_IMPLEMENTATION.md.
 
 ## Mission and controls
 The Guardian enters Vortex's abandoned research facility carrying the upgraded sword (J) and blaster (K). Entry and retry restore energy to 100, including judge direct access. Gravity is initially locked, the timer is stopped, and the reactor area contains no enemies or lethal hazards. Contact the reactor to discover Vortex's failed Gravity Core experiment, unlock G, and start the 240-second self-destruct countdown. G toggles personal gravity (400ms cooldown); hold jump to jump away from whichever surface is supporting the hero. E activates a switch while grounded on the marked floor or ceiling. Mobile shows G instead of the one-way drop button. Both switches and three fragments are mandatory. The first ceiling switch opens the tutorial gate. The exit requires all five objectives; Vortex's kidnapping transmission appears on completion. Retry resets timer, gravity, switches, fragments and pickups; extra dev lives remain per existing run rules.
@@ -19,4 +19,4 @@ Player.gravitySign and gravityUnlocked control only the player body. Net acceler
 - src/scenes/HudScene.ts: timer, switches, fragments, energy and gravity readiness.
 - tests/unit/gravity.test.ts and labMission.test.ts; browser smoke test covers reactor/flip/switch/fragment/exit. Smoke test uses controlled repositioning, not a full playthrough.
 
-The full Phaser build and manual playthrough are not verified in the assistant environment because external Git/npm network access is unavailable. Run npm run check, npm run test:e2e, and manually play the level before submission. Tune difficulty if necessary. Chapter 4 still needs registration and implementation of the fortress, Keeper rescue and Titan boss; use this controller, initialize gravityUnlocked at Chapter 4 entry and extend mission state rather than duplicating it.
+The full Phaser build and manual playthrough are not verified in the assistant environment because external Git/npm network access is unavailable. Run npm run check, npm run test:e2e, and manually play the level before submission. Tune difficulty if necessary. Chapter 4 now reuses this controller, initializes gravityUnlocked at entry and extends the shared mission state.

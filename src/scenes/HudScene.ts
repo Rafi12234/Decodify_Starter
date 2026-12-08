@@ -22,6 +22,9 @@ export class HudScene extends Phaser.Scene {
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
   private missionText?: Phaser.GameObjects.Text;
+  private bossHud?: Phaser.GameObjects.Container;
+  private bossFill?: Phaser.GameObjects.Rectangle;
+  private bossText?: Phaser.GameObjects.Text;
   private toastTimer?: Phaser.Time.TimerEvent;
 
   constructor() {
@@ -117,10 +120,17 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
-    this.missionText=undefined;
+    this.missionText=undefined;this.bossHud=undefined;this.bossFill=undefined;this.bossText=undefined;
+    if(this.levelId==='1-4'){
+      const bg=this.add.rectangle(0,0,560,42,0x150e22,0.94).setOrigin(0.5,0).setStrokeStyle(1,0x9473bb);
+      this.bossFill=this.add.rectangle(-248,25,496,10,0xc64470).setOrigin(0,0);
+      const track=this.add.rectangle(0,30,500,14,0x492b4e).setStrokeStyle(1,0xd1a7d8);
+      this.bossText=this.add.text(0,12,'',{fontFamily:GAME.MONO,fontSize:'12px',color:'#fce8ff'}).setOrigin(0.5);
+      this.bossHud=this.add.container(GAME.WIDTH/2,75,[bg,track,this.bossFill,this.bossText]).setDepth(DEPTH.hud).setVisible(false);
+    }
     if(level?.mission){
       this.missionText=this.add.text(GAME.WIDTH/2,44,'',{fontFamily:GAME.MONO,fontSize:'13px',color:'#fff4ba',backgroundColor:'#0b122099',padding:{x:8,y:3}}).setOrigin(0.5,0).setDepth(DEPTH.hud);
-      this.refreshMission({remainingSeconds:level.mission.timerSeconds,rescued:0,required:level.mission.rescueIds.length,canExit:false,...(this.levelId==='1-2'?{timerRunning:false,weapons:0,energy:0,fragments:0,fragmentsRequired:1}:this.levelId==='1-3'?{timerRunning:false,weapons:2,energy:100,fragments:0,fragmentsRequired:3,switches:0,switchesRequired:2,gravityUnlocked:false,gravityDirection:1,gravityReady:false}:{})});
+      this.refreshMission({remainingSeconds:level.mission.timerSeconds,rescued:0,required:level.mission.rescueIds.length,canExit:false,...(this.levelId==='1-2'?{timerRunning:false,weapons:0,energy:0,fragments:0,fragmentsRequired:1}:this.levelId==='1-3'?{timerRunning:false,weapons:2,energy:100,fragments:0,fragmentsRequired:3,switches:0,switchesRequired:2,gravityUnlocked:false,gravityDirection:1,gravityReady:false}:this.levelId==='1-4'?{timerRunning:true,weapons:2,energy:100,switches:0,switchesRequired:3,gravityUnlocked:true,gravityDirection:1,gravityReady:true,bossStarted:false}:{})});
     }
     this.refreshStats();
 
@@ -137,7 +147,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
-      this.touch = new TouchControls(this,Boolean(level?.mission),this.levelId==='1-2'||this.levelId==='1-3',this.levelId==='1-3');
+      this.touch = new TouchControls(this,Boolean(level?.mission),this.levelId!=='1-1',this.levelId==='1-3'||this.levelId==='1-4');
       // The center gap between movement and action buttons is touch-safe.
       this.toast.setPosition(GAME.WIDTH * 0.45, GAME.HEIGHT - 6);
       this.toast.setFontSize(13).setWordWrapWidth(410);
@@ -156,17 +166,29 @@ export class HudScene extends Phaser.Scene {
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
     // Keep the HUD compact even after hundreds of development clicks.
-    if (gameState.lives > 3) {
+    const normalMax=this.levelId==='1-4'?5:3;
+    if (gameState.lives > normalMax) {
       this.livesText.setText('♥ × ' + gameState.lives).setFontSize(16);
     } else {
       const filled = '♥'.repeat(gameState.lives);
-      const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
-      this.livesText.setText(filled + empty).setFontSize(20);
+      const empty = '♡'.repeat(Math.max(0, normalMax - gameState.lives));
+      this.livesText.setText(filled + empty).setFontSize(normalMax===5?13:20);
     }
   }
 
   private refreshMission(s:import('@/types').MissionSnapshot):void {
     const minutes=Math.floor(s.remainingSeconds/60),seconds=String(s.remainingSeconds%60).padStart(2,'0');
+    if(this.levelId==='1-4'){
+      const gravity=s.gravityDirection===-1?'↑ CEILING':'↓ FLOOR';
+      this.missionText?.setText(s.bossStarted?(s.coreNeutralized?'CORE SAFE • ESCAPE':s.bossDefeated?'E: NEUTRALIZE CORE':'BOSS ARENA • TIMER STOPPED')+'  •  ENERGY '+(s.energy??0)+'  •  G '+gravity:'SWITCHES '+(s.switches??0)+'/3  •  KEEPER '+s.rescued+'/1  •  '+minutes+':'+seconds+'  •  ENERGY '+(s.energy??100)+'  •  G '+gravity).setColor(!s.bossStarted&&s.remainingSeconds<=30?'#ff8b8b':'#e6d5ff');
+      this.bossHud?.setVisible(Boolean(s.bossStarted));
+      if(s.bossStarted){
+        this.bossFill?.setDisplaySize(Math.max(0,496*(s.bossHp??1000)/(s.bossMaxHp??1000)),10);
+        this.bossText?.setText('LORD VORTEX  •  '+(s.bossHp??1000)+'/1000  •  PHASE '+(s.bossPhase??1)+'  •  '+(s.bossStatus??''));
+        this.bossText?.setColor(s.bossStatus?.includes('EXPOSED')?'#a4ffd9':s.bossStatus?.includes('WARNING')?'#ffda91':'#fce8ff');
+      }
+      return;
+    }
     if(this.levelId==='1-3'){
       this.missionText?.setText(s.gravityUnlocked?'FRAGMENTS '+(s.fragments??0)+'/3  •  SWITCHES '+(s.switches??0)+'/2  •  '+minutes+':'+seconds+'  •  ENERGY '+(s.energy??0)+'  •  G '+(s.gravityDirection===-1?'↑ CEILING':'↓ FLOOR')+(s.gravityReady?'':' (WAIT)'):'LAB ENTRY  •  FIND REACTOR  •  G LOCKED  •  ENERGY '+(s.energy??100)).setColor(s.remainingSeconds<=30?'#ff8b8b':'#e6d5ff');return;
     }
@@ -193,7 +215,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private pauseGame(): void {
-    if (this.scene.isPaused(SCENES.GAME)) return;
+    if (this.scene.isPaused(SCENES.GAME) || !this.scene.isActive(SCENES.GAME)) return;
     this.scene.pause(SCENES.GAME);
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelId });
   }
