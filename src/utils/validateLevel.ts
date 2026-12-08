@@ -1,6 +1,5 @@
-import { ENTITY_TYPES, KNOWN_ENTITY_TYPES, KNOWN_WEAPON_IDS } from '../data/entityIds';
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
-import type { LevelDef, MissionConfig, SpawnSpec, TileKind, TimerStartMode } from '../types';
+import type { LevelDef, SpawnSpec, TileKind } from '../types';
 
 export interface ValidationResult {
   errors: string[];
@@ -8,11 +7,6 @@ export interface ValidationResult {
 }
 
 const MAX_SIZE = 400;
-const VALID_TIMER_STARTS: ReadonlySet<string> = new Set<TimerStartMode>([
-  'level-start',
-  'city-entry',
-  'reactor',
-]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -22,39 +16,13 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function validateUniqueStringIds(
-  value: unknown,
-  field: string,
-  fail: (msg: string) => void,
-): string[] {
-  if (!Array.isArray(value)) {
-    fail(`\`mission.${field}\` must be an array of strings`);
-    return [];
-  }
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const item of value) {
-    if (typeof item !== 'string' || item.trim() === '') {
-      fail(`\`mission.${field}\` entries must be non-empty strings`);
-      continue;
-    }
-    if (seen.has(item)) {
-      fail(`\`mission.${field}\` contains duplicate id "${item}"`);
-      continue;
-    }
-    seen.add(item);
-    out.push(item);
-  }
-  return out;
-}
-
 /**
- * Structural and semantic validation for a level, shared by the CLI
- * (`npm run validate`) and the unit tests.
+ * Structural validation for a level, shared by the CLI (`npm run validate`)
+ * and the unit tests.
  *
- * Catches ragged rows, unknown legend chars, spawns inside walls, missing
- * goals, and — when `mission` is present — verifies every required rescue,
- * switch, fragment, weapon, trigger, boss and core ID matches its spawn.
+ * The goal is to catch the mistakes that actually happen when authoring maps:
+ * ragged rows, an unknown legend character, a spawn inside a wall, or a level
+ * with no goal.
  */
 export function validateLevel(raw: unknown, source = '<level>'): ValidationResult {
   const errors: string[] = [];
@@ -145,7 +113,6 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
 
   // ---- objects ---------------------------------------------------------
   const objects = level.objects ?? [];
-  const validObjects: SpawnSpec[] = [];
   if (!Array.isArray(objects)) {
     fail('`objects` must be an array when provided');
   } else {
@@ -166,13 +133,60 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
       if (object.x < 0 || object.y < 0 || object.x >= width || object.y >= height) {
         warn(`objects[${index}] (${object.type}) is outside the map`);
       }
-      if (!KNOWN_ENTITY_TYPES.has(object.type)) {
-        warn(`objects[${index}] has unregistered entity type "${object.type}"`);
-      }
-      const spec = object as SpawnSpec;
-      validObjects.push(spec);
-      if (spec.type === ENTITY_TYPES.goal) goals.push(spec);
+      if (object.type === 'goal') goals.push(object as SpawnSpec);
     });
+
+    if (level.mission !== undefined) {
+      const m = level.mission;
+      if (!isRecord(m) || !isFiniteNumber(m.timerSeconds) || m.timerSeconds <= 0 ||
+          (m.timerStart !== 'level-start' && m.timerStart !== 'city-entry' && m.timerStart !== 'reactor' && m.timerStart !== 'fortress') || !Array.isArray(m.rescueIds) ||
+          (m.timerStart !== 'reactor' && m.rescueIds.length === 0) || m.rescueIds.some(id => typeof id !== 'string' || !id.trim())) {
+        fail('mission needs positive timerSeconds, supported timerStart and nonempty rescueIds');
+      } else {
+        const ids = new Set(m.rescueIds);
+        if (ids.size !== m.rescueIds.length) fail('mission rescueIds must be unique');
+        const captives = objects.filter(o => isRecord(o) && o.type === 'npc.captive');
+        for (const id of ids) {
+          if (captives.filter(o => o.id === id).length !== 1) fail('mission rescue ID ' + id + ' must have exactly one captive');
+        }
+        for (const c of captives) {
+          if (typeof c.id !== 'string' || !ids.has(c.id)) fail('unexpected captive ID ' + String(c.id));
+          if (typeof c.name !== 'string' || typeof c.texture !== 'string') fail('captive needs name and texture');
+          if (!isFiniteNumber(c.x) || !isFiniteNumber(c.y) || c.x < 0 || c.y < 0 || c.x >= width || c.y >= height) fail('captive is outside the map');
+          else if (kindForChar(level as LevelDef, rows[Math.floor(c.y)]?.[Math.floor(c.x)] ?? '.') === 'solid') fail('captive is inside solid tile');
+        }
+        if (m.timerStart === 'city-entry') {
+          for (const [key, type] of [['requiredWeaponIds','pickup.weapon'], ['fragmentIds','pickup.fragment']] as const) {
+            const expected = m[key];
+            if (!Array.isArray(expected) || expected.length === 0 || new Set(expected).size !== expected.length ||
+                expected.some(id => typeof id !== 'string' || objects.filter(o => o.type === type && o.id === id).length !== 1)) fail('invalid city mission ' + key);
+          }
+          if (!Array.isArray(m.requiredWeaponIds) || !m.requiredWeaponIds.includes('guardian-blade') || !m.requiredWeaponIds.includes('energy-blaster')) fail('city requires both workshop weapons');
+          if (objects.filter(o => o.type === 'gate.locked').length !== 1) fail('city requires one workshop gate');
+          if (objects.filter(o => o.type === 'enemy.goblin' && o.elite === true).length !== 1) fail('city requires one crystal elite');
+        }
+        if (m.timerStart === 'reactor') {
+          if (!Array.isArray(m.requiredWeaponIds) || !m.requiredWeaponIds.includes('guardian-blade') || !m.requiredWeaponIds.includes('energy-blaster')) fail('lab inherits both weapons');
+          if (objects.filter(o => o.type === 'pickup.gravity').length !== 1) fail('lab needs one reactor');
+          for (const [key,type,count] of [['fragmentIds','pickup.lab-fragment',3],['switchIds','switch.security',2]] as const) {
+            const expected = m[key];
+            if (!Array.isArray(expected) || expected.length !== count || new Set(expected).size !== count ||
+                expected.some(id => typeof id !== 'string' || objects.filter(o => o.type === type && o.id === id).length !== 1)) fail('invalid lab mission '+key);
+          }
+          if (rows.some(row => row.includes('='))) fail('lab inversion routes require two-sided solids, not one-way platforms');
+          if (objects.some(o => o.type === 'platform.moving')) fail('lab inversion routes cannot use starter moving platforms');
+        }
+        if (m.timerStart === 'fortress') {
+          if (!Array.isArray(m.requiredWeaponIds) || !m.requiredWeaponIds.includes('guardian-blade') || !m.requiredWeaponIds.includes('energy-blaster')) fail('fortress inherits weapons');
+          if (m.rescueIds.length !== 1 || m.rescueIds[0] !== 'l4-keeper') fail('fortress requires Keeper');
+          if (!Array.isArray(m.switchIds) || m.switchIds.length !== 3 || new Set(m.switchIds).size !== 3 ||
+              m.switchIds.some(id => typeof id !== 'string' || objects.filter(o => o.type === 'switch.security' && o.id === id).length !== 1)) fail('fortress requires three unique switches');
+          for (const type of ['boss.vortex','core.reactor','gate.fortress','gate.core']) if (objects.filter(o => o.type === type).length !== 1) fail('fortress requires one '+type);
+          if (rows.some(row => row.includes('=')) || objects.some(o => o.type === 'platform.moving')) fail('fortress inversion requires two-sided solids');
+        }
+        if (goals.length !== 1) fail('mission level must have exactly one goal');
+      }
+    }
 
     if (goals.length === 0) {
       fail('level has no `goal` object — it can never be completed');
@@ -181,128 +195,7 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     }
   }
 
-  // ---- mission (optional campaign metadata) ----------------------------
-  if (level.mission !== undefined) {
-    if (!isRecord(level.mission)) {
-      fail('`mission` must be an object when provided');
-    } else {
-      validateMission(level.mission as Partial<MissionConfig>, validObjects, fail);
-    }
-  }
-
   return { errors, warnings };
-}
-
-function validateMission(
-  mission: Partial<MissionConfig>,
-  objects: SpawnSpec[],
-  fail: (message: string) => void,
-): void {
-  if (
-    !isFiniteNumber(mission.chapter) ||
-    !Number.isInteger(mission.chapter) ||
-    mission.chapter < 1 ||
-    mission.chapter > 4
-  ) {
-    fail('`mission.chapter` must be an integer 1..4');
-  }
-
-  if (
-    mission.timerSeconds !== undefined &&
-    (!isFiniteNumber(mission.timerSeconds) || mission.timerSeconds <= 0)
-  ) {
-    fail('`mission.timerSeconds` must be a positive number');
-  }
-
-  if (mission.timerStart !== undefined && !VALID_TIMER_STARTS.has(mission.timerStart)) {
-    fail(
-      `\`mission.timerStart\` must be one of: ${[...VALID_TIMER_STARTS].join(', ')}`,
-    );
-  }
-
-  if (mission.timerStart === 'city-entry') {
-    const triggers = objects.filter((o) => o.type === ENTITY_TYPES.triggerCity);
-    if (triggers.length === 0) {
-      fail('`mission.timerStart` is "city-entry" but level has no `trigger.city` object');
-    }
-  }
-
-  if (mission.rescueIds !== undefined) {
-    const required = validateUniqueStringIds(mission.rescueIds, 'rescueIds', fail);
-    const captives = objects.filter((o) => o.type === ENTITY_TYPES.npcCaptive);
-    for (const id of required) {
-      const matches = captives.filter((c) => c.id === id);
-      if (matches.length !== 1) {
-        fail(
-          `mission rescueId "${id}" must match exactly one \`npc.captive\` spawn (found ${matches.length})`,
-        );
-      }
-    }
-  }
-
-  if (mission.switchIds !== undefined) {
-    const required = validateUniqueStringIds(mission.switchIds, 'switchIds', fail);
-    const switches = objects.filter((o) => o.type === ENTITY_TYPES.switchSecurity);
-    for (const id of required) {
-      const matches = switches.filter((s) => s.id === id);
-      if (matches.length !== 1) {
-        fail(
-          `mission switchId "${id}" must match exactly one \`switch.security\` spawn (found ${matches.length})`,
-        );
-      }
-    }
-  }
-
-  if (mission.fragmentIds !== undefined) {
-    const required = validateUniqueStringIds(mission.fragmentIds, 'fragmentIds', fail);
-    const fragments = objects.filter((o) => o.type === ENTITY_TYPES.pickupFragment);
-    for (const id of required) {
-      const matches = fragments.filter((f) => f.id === id);
-      if (matches.length !== 1) {
-        fail(
-          `mission fragmentId "${id}" must match exactly one \`pickup.fragment\` spawn (found ${matches.length})`,
-        );
-      }
-    }
-  }
-
-  if (mission.requiredWeaponIds !== undefined) {
-    const required = validateUniqueStringIds(mission.requiredWeaponIds, 'requiredWeaponIds', fail);
-    const pickups = objects.filter((o) => o.type === ENTITY_TYPES.pickupWeapon);
-    for (const weaponId of required) {
-      if (!KNOWN_WEAPON_IDS.has(weaponId)) {
-        fail(`mission requiredWeaponId "${weaponId}" is not a valid weapon id`);
-        continue;
-      }
-      const matches = pickups.filter((p) => p.weaponId === weaponId || p.id === weaponId);
-      if (matches.length !== 1) {
-        fail(
-          `mission requiredWeaponId "${weaponId}" must match exactly one \`pickup.weapon\` spawn (found ${matches.length})`,
-        );
-      }
-    }
-  }
-
-  if (mission.gravityRequired) {
-    const gravityPickups = objects.filter((o) => o.type === ENTITY_TYPES.pickupGravity);
-    if (gravityPickups.length === 0) {
-      fail('`mission.gravityRequired` is true but level has no `pickup.gravity` spawn');
-    }
-  }
-
-  if (mission.bossRequired) {
-    const bosses = objects.filter((o) => o.type === ENTITY_TYPES.bossVortex);
-    if (bosses.length !== 1) {
-      fail(`\`mission.bossRequired\` requires exactly one \`boss.vortex\` spawn (found ${bosses.length})`);
-    }
-  }
-
-  if (mission.coreRequired) {
-    const cores = objects.filter((o) => o.type === ENTITY_TYPES.coreReactor);
-    if (cores.length !== 1) {
-      fail(`\`mission.coreRequired\` requires exactly one \`core.reactor\` spawn (found ${cores.length})`);
-    }
-  }
 }
 
 /** Throws if a level is invalid. Convenient at runtime and in tests. */

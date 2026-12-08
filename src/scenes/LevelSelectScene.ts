@@ -27,6 +27,9 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.cards = [];
+    this.selected = 0;
+    save.reconcileCompleted(WORLDS.flatMap(w => w.levels.map(l => l.id)));
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -98,11 +101,10 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const count = Math.max(1, world.levels.length);
-    const width = count >= 4 ? 196 : 230;
+    const width = Math.min(230, Math.floor((GAME.WIDTH - 80 - (world.levels.length - 1)*24)/world.levels.length));
     const height = 168;
-    const gap = count >= 4 ? 22 : 34;
-    const total = count * width + (count - 1) * gap;
+    const gap = 24;
+    const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
     const frame = this.add.rectangle(0, 0, width, height, 0x16202e, 0.92).setOrigin(0.5);
@@ -119,7 +121,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const name = this.add
       .text(0, -22, level.name, {
         fontFamily: GAME.FONT,
-        fontSize: '22px',
+        fontSize: world.levels.length > 3 ? '19px' : '22px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
         wordWrap: { width: width - 30 },
@@ -130,7 +132,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const stats = this.add
       .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: world.levels.length > 3 ? '10px' : '12px',
         color: '#b9c9dd',
         align: 'center',
       })

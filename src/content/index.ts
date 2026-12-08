@@ -1,45 +1,36 @@
 import { registerEntity } from '@/core/Registry';
-import { ENTITY_TYPES } from '@/data/entityIds';
-import { Captive } from '@/entities/Captive';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
-import { LordVortex } from '@/entities/boss/LordVortex';
-import { ENEMY_CONFIGS } from '@/entities/enemies/enemyConfigs';
-import { FlyingEnemy } from '@/entities/enemies/FlyingEnemy';
-import { GroundEnemy } from '@/entities/enemies/GroundEnemy';
 import { Walker } from '@/entities/enemies/Walker';
-import { CeilingSpikes } from '@/entities/hazards/CeilingSpikes';
-import { FallingDebris } from '@/entities/hazards/FallingDebris';
-import { FireHazard } from '@/entities/hazards/FireHazard';
-import { LaserHazard } from '@/entities/hazards/LaserHazard';
-import {
-  CityTrigger,
-  GravityZone,
-  LockedGate,
-  ReactorCore,
-  SecuritySwitch,
-  type GateRequirement,
-} from '@/entities/mechanics/Interactables';
-import {
-  CrystalPickup,
-  EnergyCapsule,
-  FragmentPickup,
-  GravityPickup,
-  WeaponPickup,
-} from '@/entities/mechanics/Pickups';
-import type { WeaponId } from '@/types';
+import { Mushroom } from '@/entities/enemies/Mushroom';
+import { CityEnemy } from '@/entities/enemies/CityEnemy';
+import { Captive } from '@/entities/Captive';
+
+/**
+ * ┌──────────────────────────────────────────────────────────────────┐
+ * │  YOUR GAME LIVES HERE                                            │
+ * └──────────────────────────────────────────────────────────────────┘
+ *
+ * Every object in a level JSON is created by a factory registered below.
+ * `"type": "coin"` in JSON -> the coin factory -> `new Coin(...)`.
+ *
+ * The built-ins are registered first. Add your own in the PARTICIPANT ZONE.
+ *
+ * The factory receives pixel coordinates (the level loader has already
+ * converted the tile position for you).
+ */
 
 /* ------------------------------------------------------------ built-ins */
 
-registerEntity(ENTITY_TYPES.coin, (scene, spec) => new Coin(scene, spec.x, spec.y));
+registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 
-registerEntity(ENTITY_TYPES.enemyWalker, (scene, spec) => new Walker(scene, spec.x, spec.y));
+registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
-registerEntity(ENTITY_TYPES.goal, (scene, spec) => new Goal(scene, spec.x, spec.y));
+registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
 
-registerEntity(ENTITY_TYPES.platformMoving, (scene, spec) => {
+registerEntity('platform.moving', (scene, spec) => {
   return new MovingPlatform(scene, spec.x, spec.y, {
     dx: Number(spec.dx ?? 0),
     dy: Number(spec.dy ?? 0),
@@ -47,197 +38,83 @@ registerEntity(ENTITY_TYPES.platformMoving, (scene, spec) => {
   });
 });
 
-registerEntity(ENTITY_TYPES.npcKeeper, (scene, spec) => {
+registerEntity('npc.keeper', (scene, spec) => {
   return new Npc(scene, spec.x, spec.y, {
     name: String(spec.name ?? 'Keeper'),
     lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
+    // Optional: `"texture": "npc-smith"` in level JSON after preloading
+    // `assets/npc-smith.png`. See docs/CHARACTERS.md.
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
   });
 });
 
-/* ----------------------------------------------------- campaign captives */
-
-registerEntity(ENTITY_TYPES.npcCaptive, (scene, spec) => {
-  const id = String(spec.id ?? `captive-${Math.round(spec.x)}-${Math.round(spec.y)}`);
-  const name = String(spec.name ?? 'Civilian');
-  const captive = new Captive(scene, spec.x, spec.y, {
-    id,
-    name,
-    lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
-    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
-    isKeeper: Boolean(spec.isKeeper) || id.includes('keeper') || name.toLowerCase() === 'keeper',
-  });
-  scene.groups.captives.add(captive);
-  return captive;
+/* ------------------------------------------------- PARTICIPANT ZONE ___ */
+registerEntity('enemy.mushroom', (scene, spec) => {
+  const ts = scene.level?.tileSize ?? 32;
+  const minX = typeof spec.minX === 'number' ? spec.minX * ts + ts / 2 : undefined;
+  const maxX = typeof spec.maxX === 'number' ? spec.maxX * ts + ts / 2 : undefined;
+  return new Mushroom(scene, spec.x, spec.y, spec.variant === true, minX, maxX);
 });
+registerEntity('npc.captive', (scene,spec)=>new Captive(scene,spec.x,spec.y,String(spec.id),String(spec.name),String(spec.texture)));
 
-/* ----------------------------------------------------- campaign pickups */
-
-registerEntity(ENTITY_TYPES.pickupWeapon, (scene, spec) => {
-  const rawId = String(spec.weaponId ?? spec.id ?? 'guardian-blade');
-  const weaponId: WeaponId =
-    rawId === 'energy-blaster' ? 'energy-blaster' : 'guardian-blade';
-  const pickup = new WeaponPickup(scene, spec.x, spec.y, weaponId);
-  scene.groups.pickups.add(pickup);
-  return pickup;
-});
-
-registerEntity(ENTITY_TYPES.pickupEnergy, (scene, spec) => {
-  const capsule = new EnergyCapsule(
-    scene,
-    spec.x,
-    spec.y,
-    spec.amount !== undefined ? Number(spec.amount) : undefined,
-    spec.respawnMs !== undefined ? Number(spec.respawnMs) : 0,
-  );
-  scene.groups.pickups.add(capsule);
-  return capsule;
-});
-
-registerEntity(ENTITY_TYPES.pickupFragment, (scene, spec) => {
-  const id = String(spec.id ?? `frag-${Math.round(spec.x)}-${Math.round(spec.y)}`);
-  const frag = new FragmentPickup(scene, spec.x, spec.y, id);
-  scene.groups.pickups.add(frag);
-  return frag;
-});
-
-registerEntity(ENTITY_TYPES.pickupGravity, (scene, spec) => {
-  const orb = new GravityPickup(scene, spec.x, spec.y);
-  scene.groups.pickups.add(orb);
-  return orb;
-});
-
-registerEntity(ENTITY_TYPES.pickupCrystal, (scene, spec) => {
-  const gem = new CrystalPickup(scene, spec.x, spec.y);
-  scene.groups.pickups.add(gem);
-  return gem;
-});
-
-/* ------------------------------------------------- switches, gates, core */
-
-registerEntity(ENTITY_TYPES.switchSecurity, (scene, spec) => {
-  const id = String(spec.id ?? `switch-${Math.round(spec.x)}-${Math.round(spec.y)}`);
-  const sw = new SecuritySwitch(scene, spec.x, spec.y, id);
-  scene.groups.switches.add(sw);
-  return sw;
-});
-
-registerEntity(ENTITY_TYPES.gateLocked, (scene, spec) => {
-  const id = String(spec.id ?? `gate-${Math.round(spec.x)}`);
-  const req = (spec.requires as GateRequirement | undefined) ?? 'weapons';
-  const gate = new LockedGate(
-    scene,
-    spec.x,
-    spec.y,
-    id,
-    req,
-    spec.heightTiles !== undefined ? Number(spec.heightTiles) : 3,
-  );
-  scene.groups.gates.add(gate);
-  return gate;
-});
-
-registerEntity(ENTITY_TYPES.triggerCity, (scene, spec) => {
-  const trigger = new CityTrigger(
-    scene,
-    spec.x,
-    spec.y,
-    spec.heightTiles !== undefined ? Number(spec.heightTiles) : 4,
-  );
-  scene.groups.triggers.add(trigger);
-  return trigger;
-});
-
-registerEntity(ENTITY_TYPES.coreReactor, (scene, spec) => {
-  const core = new ReactorCore(scene, spec.x, spec.y);
-  scene.groups.cores.add(core);
-  return core;
-});
-
-registerEntity(ENTITY_TYPES.zoneGravity, (scene, spec) => {
-  return new GravityZone(
-    scene,
-    spec.x,
-    spec.y,
-    spec.width !== undefined ? Number(spec.width) : 4,
-    spec.height !== undefined ? Number(spec.height) : 4,
-  );
-});
-
-/* ----------------------------------------------------- campaign hazards */
-
-registerEntity(ENTITY_TYPES.hazardCeilingSpike, (scene, spec) => {
-  return new CeilingSpikes(scene, spec.x, spec.y);
-});
-
-registerEntity(ENTITY_TYPES.hazardFire, (scene, spec) => {
-  return new FireHazard(scene, spec.x, spec.y, {
-    width: spec.width !== undefined ? Number(spec.width) : 1,
-    intervalMs: spec.intervalMs !== undefined ? Number(spec.intervalMs) : 0,
-  });
-});
-
-registerEntity(ENTITY_TYPES.hazardLaser, (scene, spec) => {
-  return new LaserHazard(scene, spec.x, spec.y, {
-    orientation: spec.orientation === 'vertical' ? 'vertical' : 'horizontal',
-    length: spec.length !== undefined ? Number(spec.length) : 4,
-    onMs: spec.onMs !== undefined ? Number(spec.onMs) : 1400,
-    offMs: spec.offMs !== undefined ? Number(spec.offMs) : 1400,
-    warnMs: spec.warnMs !== undefined ? Number(spec.warnMs) : 600,
-  });
-});
-
-registerEntity(ENTITY_TYPES.hazardDebris, (scene, spec) => {
-  return new FallingDebris(scene, spec.x, spec.y, {
-    intervalMs: spec.intervalMs !== undefined ? Number(spec.intervalMs) : 2800,
-    warnMs: spec.warnMs !== undefined ? Number(spec.warnMs) : 650,
-  });
-});
-
-/* ----------------------------------------------------- campaign enemies */
-
-for (const config of Object.values(ENEMY_CONFIGS)) {
-  registerEntity(config.type, (scene, spec) => {
-    const overrides = {
-      hp: spec.hp !== undefined ? Number(spec.hp) : undefined,
-      speed: spec.speed !== undefined ? Number(spec.speed) : undefined,
-      dropsCrystal: Boolean(spec.dropsCrystal),
-      rangeX: spec.rangeX !== undefined ? Number(spec.rangeX) : undefined,
-    };
-    const enemy =
-      config.behavior === 'fly'
-        ? new FlyingEnemy(scene, spec.x, spec.y, config, overrides)
-        : new GroundEnemy(scene, spec.x, spec.y, config, overrides);
-
-    if (enemy.dropsCrystal) {
-      enemy.onDefeated = (e) => {
-        const safeY = Math.min(e.y, scene.level.heightPx - 64);
-        const safeX = Math.max(48, Math.min(e.x, scene.level.widthPx - 48));
-        const crystal = new CrystalPickup(scene, safeX, safeY);
-        scene.groups.pickups.add(crystal);
-        busEmitCrystalDropToast(scene);
-      };
-    }
-
-    return enemy;
+registerEntity('enemy.goblin',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,false,spec.elite===true));
+registerEntity('enemy.flying-eye',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,true,false));
+for (const type of ['pickup.weapon','pickup.energy','pickup.fragment','gate.locked','hazard.fire','hazard.debris','npc.workshop']) {
+  registerEntity(type,(scene,spec)=> {
+    if (!scene.city) throw new Error('City object outside city stage: '+type);
+    return scene.city.spawn(spec);
   });
 }
-
-function busEmitCrystalDropToast(scene: { events: Phaser.Events.EventEmitter }): void {
-  scene.events.emit('crystal:dropped');
-}
-
-/* ----------------------------------------------------- campaign boss */
-
-registerEntity(ENTITY_TYPES.bossVortex, (scene, spec) => {
-  const tileSize = scene.level.tileSize;
-  const boss = new LordVortex(scene, spec.x, spec.y, {
-    hp: spec.hp !== undefined ? Number(spec.hp) : undefined,
-    arenaLeft: spec.arenaLeft !== undefined ? Number(spec.arenaLeft) * tileSize : undefined,
-    arenaRight: spec.arenaRight !== undefined ? Number(spec.arenaRight) * tileSize : undefined,
-    arenaTop: spec.arenaTop !== undefined ? Number(spec.arenaTop) * tileSize : undefined,
-    arenaBottom: spec.arenaBottom !== undefined ? Number(spec.arenaBottom) * tileSize : undefined,
+registerEntity('enemy.mutant-bat',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,true,false,'bat'));
+registerEntity('enemy.mimic',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,false,false,'mimic'));
+registerEntity('enemy.enhanced-eye',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,true,false,'enhanced-eye'));
+for(const type of ['pickup.gravity','pickup.lab-fragment','switch.security','gate.lab','hazard.ceiling-spike','hazard.toxic','hazard.laser','lab.log']){
+  registerEntity(type,(scene,spec)=>{
+    if(!scene.lab)throw new Error('Lab object outside lab stage: '+type);
+    return scene.lab.spawn(spec);
   });
-  scene.setBoss(boss);
-  return boss;
-});
+}
+registerEntity('enemy.elite-guard',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,false,true,'fortress-guard'));
+registerEntity('enemy.elite-eye',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,true,false,'fortress-eye'));
+for(const type of ['gate.fortress','gate.core','boss.vortex','core.reactor']){
+  registerEntity(type,(scene,spec)=>{
+    if(!scene.fortress)throw new Error('Fortress object outside final stage: '+type);
+    return scene.fortress.spawn(spec);
+  });
+}
+// TODO(workshop): register your NPC here (challenge 1).
+// TODO(workshop): register your enemy here (challenge 2).
+// TODO(workshop): register your collectible here (challenge 6).
+//
+// One line each. The walkthroughs are in docs/CHALLENGES.md.
+//
+// Pattern:
+//   import { MyThing } from '@/entities/MyThing';
+//   registerEntity('my.thing', (scene, spec) => new MyThing(scene, spec.x, spec.y));
+
+/**
+ * A second NPC type. Copy this pattern for your own characters.
+ *
+ *   import { Npc } from '@/entities/Npc';
+ *
+ *   registerEntity('npc.smith', (scene, spec) =>
+ *     new Npc(scene, spec.x, spec.y, {
+ *       name: 'Smith',
+ *       lines: ['I fix things.', 'Mostly things I broke.'],
+ *     }),
+ *   );
+ *
+ * Then in any level JSON:
+ *
+ *   { "type": "npc.smith", "x": 12, "y": 13 }
+ */
+
+/**
+ * Your first enemy. Copy `Walker` (src/entities/enemies/Walker.ts) to a new
+ * file, change how it moves, then register it here.
+ *
+ *   import { MySlime } from '@/entities/enemies/MySlime';
+ *   registerEntity('enemy.slime', (scene, spec) => new MySlime(scene, spec.x, spec.y));
+ */
+
+// Nothing else needed: importing this file runs the registrations.

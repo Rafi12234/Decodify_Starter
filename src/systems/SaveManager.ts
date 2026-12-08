@@ -18,6 +18,8 @@ export interface SaveData {
   unlocked: string[];
   /** Personal bests per level id. */
   best: Record<string, BestEntry>;
+  /** Optional additive v1 field; old progress remains compatible. */
+  cutscenes?: string[];
 }
 
 const DEFAULT_UNLOCKED = ['1-1'];
@@ -69,6 +71,7 @@ export class SaveManager {
           ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
           : [...DEFAULT_UNLOCKED],
       best: raw.best && typeof raw.best === 'object' ? raw.best : {},
+      cutscenes: Array.isArray(raw.cutscenes)?raw.cutscenes.filter(id=>typeof id==='string'):[],
     };
   }
 
@@ -86,8 +89,12 @@ export class SaveManager {
       version: this.data.version,
       unlocked: [...this.data.unlocked],
       best: { ...this.data.best },
+      cutscenes: [...(this.data.cutscenes??[])],
     };
   }
+
+  hasSeenCutscene(id:string):boolean{return this.data.cutscenes?.includes(id)??false;}
+  markCutsceneSeen(id:string):void{if(this.hasSeenCutscene(id))return;(this.data.cutscenes??=[]).push(id);this.persist();}
 
   isUnlocked(levelId: string): boolean {
     return this.data.unlocked.includes(levelId);
@@ -97,6 +104,11 @@ export class SaveManager {
     if (this.isUnlocked(levelId)) return;
     this.data.unlocked.push(levelId);
     this.persist();
+  }
+
+  /** Best entries are written only on completion. Repair saves created before later chapters existed. */
+  reconcileCompleted(levelIds: string[]): void {
+    this.unlockAll(levelIds.slice(1).filter((_, i) => Object.prototype.hasOwnProperty.call(this.data.best, levelIds[i])));
   }
 
   /** Unlock every provided level id (used by the Level Select judge shortcut). */

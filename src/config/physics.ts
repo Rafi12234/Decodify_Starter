@@ -26,8 +26,8 @@ export const TUNING = {
   /** Top running speed, px/s. */
   maxRun: 265,
 
-  /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity) ≈ 132px (4.1 tiles). */
-  jumpVelocity: 710,
+  /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity). */
+  jumpVelocity: 650,
   /** Multiply upward velocity by this when jump is released early. */
   jumpCut: 0.45,
   /** Grace period after leaving a ledge where a jump still works, ms. */
@@ -38,7 +38,7 @@ export const TUNING = {
   /** Upward speed after stomping an enemy, px/s. */
   stompBounce: 430,
   /** Upward speed from a spring, px/s. */
-  springVelocity: 1080,
+  springVelocity: 1000,
 
   /** Invulnerability window after taking a hit, ms. */
   invulnMs: 1200,

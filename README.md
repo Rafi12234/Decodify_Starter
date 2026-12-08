@@ -1,12 +1,13 @@
-# Decodify — Rise of the Last Guardian
+# Decodify: Decode December Online Preliminary Starter
 
-*Decodify — Rise of the Last Guardian* is a four-chapter 2D Phaser 3 + TypeScript superhero rescue platformer built for the **Decode December: Online Preliminary Hackathon**.
+## Last Guardian — Rafi-Samanta campaign branch
 
-## Campaign Chapters
-1. **1-1 · The Beginning of Chaos** — Rescue 4 caged villagers (including Keeper) across Meadow World within 180s.
-2. **1-2 · The City of Flames** — Equip the Guardian Blade (`J`) and Energy Blaster (`K`) in Keeper's workshop, rescue 5 civilians in the burning city (210s), and recover the Gravity Crystal.
-3. **1-3 · The Gravity Awakening** — Unlock Gravity Inversion (`G`) at the underground reactor, collect 3 energy fragments, flip 2 security switches, and escape before the 240s collapse.
-4. **1-4 · The Final Reckoning** — Activate 3 fortress switches, rescue Keeper, defeat the three-phase **Lord Vortex (Gravity Titan)** boss, and neutralize the Gravity Core.
+Chapter 1: The Beginning of Chaos. Rescue Mira, Rowan, Luma and Keeper using **E** (touch E on mobile) within 180 seconds; defeat eight mushroom monsters with **J** (basic sword slash, mobile J) or by stomping, collect coins, use Space/Z/W/Up to jump and A/D or arrows to move. Hold S/Down to drop through one-way platforms. The exit unlocks after all four rescues. R retries; Esc/P pauses, Q quits from pause; U on level select remains the judge shortcut. The timer pauses with gameplay. M or the HUD SFX toggle mutes original sound cues. A basic starter blade is available in Chapter 1; Keeper's advanced weapons and gravity switching remain later-chapter unlocks. See [Level 1 handoff](docs/LEVEL1_IMPLEMENTATION.md). Chapter 2: visit Keeper, press E at both weapons, J slash / K blaster, rescue five civilians in 210 seconds after entering the city and collect the elite's gravity crystal before exiting. See [Level 2 handoff](docs/LEVEL2_IMPLEMENTATION.md). Chapter 3: follow the crystal into the laboratory; touch the reactor to unlock G gravity inversion and start a 240-second escape timer. Activate both security switches with E while standing on the indicated surface, collect three fragments and escape. See [Level 3 handoff](docs/LEVEL3_IMPLEMENTATION.md). Chapter 4: enter the floating fortress with two additional lives, activate three switches and rescue Keeper in 180 seconds, fight the giant 1000 HP Gravity Titan across three attack phases, neutralize the core with E and exit. See [final chapter handoff](docs/LEVEL4_IMPLEMENTATION.md).
+
+
+Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+
+Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
 
 ## Prerequisites and quickstart
 
@@ -25,32 +26,17 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 
 ## Controls
 
-| Action | Keys | Touch |
-| :--- | :--- | :--- |
-| Move | `A` / `D` or Left / Right | ◀ / ▶ |
-| Jump | `Space`, `W`, `Z`, or Up | ⤒ |
-| Drop through one-way platform | `S` or Down | — |
-| Interact / Rescue / Switch | `E` | E |
-| Guardian Blade (L2+) | `J` | J |
-| Energy Blaster (L2+) | `K` | K |
-| Gravity Flip (L3+) | `G` | G |
-| Keeper Tactical Hint | `H` | ? |
-| Mute / Unmute Audio | `M` | 🔊 / 🔇 |
-| Pause | `Esc` or `P` | ❚❚ |
-| Restart level | `R` | — |
-| Unlock all levels (Level Select) | `U` | — |
-| Tuning panel | `` ` `` / `~` | — |
-| Erase saved progress | `R` twice on the title screen | — |
+| Action | Keys |
+| :--- | :--- |
+| Move | `A` / `D` or Left / Right |
+| Jump | `Space`, `W`, `Z`, or Up |
+| Pause | `Esc` or `P` |
+| Restart level | `R` |
+| Unlock all levels (Level Select) | `U` |
+| Tuning panel | `~` (backtick) |
+| Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically.
-
-## Campaign Mechanics, AI & Asset Credits
-- **Mission & Rescue System (`src/systems/MissionSystem.ts`)**: Timed chapter rescues, locked gates, security switches, energy fragments, and dual-bound fall checks.
-- **Combat & Gravity (`src/systems/CombatSystem.ts`, `src/entities/Player.ts`)**: Guardian Blade melee (`J`), Energy Blaster (`K`, 10 energy), and signed per-body Gravity Flip (`G`, unlocked in Chapter 3).
-- **Three-Phase Boss (`src/entities/boss/LordVortex.ts`)**: Escalating slam, beam, and polarity phases with chest-core recovery windows.
-- **Keeper Tactical Hints (`src/ai/keeperHints.ts`)**: Pressing `H` (or after 2 deaths in a chapter) immediately displays a deterministic offline hint, optionally upgrading via `src/ai/client.ts` (`/llm/v1`) when a local gateway is running. Zero credentials are bundled; gameplay never blocks when offline.
-- **Audio (`src/core/audio.ts`)**: Event-driven Web Audio SFX and ambient loop with `M` mute toggle.
-- **Asset Credits**: Character/boss/background art is original AI-assisted project art (`docs/character-art/`, `public/assets/backgrounds/`), civilians/cages/FX are procedurally generated (`scripts/process-assets.py`), and all audio is synthesized in-browser (`src/core/audio.ts`). See [docs/CREDITS.md](docs/CREDITS.md) for full details.
+Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
 
 ## Hackathon rules and judging
 
@@ -143,3 +129,12 @@ Run `npm run check` before submitting. It verifies that the `Decodify` name is i
 ## Note for organizers and judges
 
 Read [docs/Decodify_Problem_Statement.pdf](docs/Decodify_Problem_Statement.pdf) and [docs/CHALLENGES.md](docs/CHALLENGES.md) before kickoff. On Level Select, press **`U`** to unlock every level in a team's build immediately so you can reach custom levels in seconds.
+
+### Development life control
+When running `npm run dev`, click the green **+** next to the hearts to add one life per click. Above three lives the HUD displays a compact heart count. Extra lives persist across retries and chapter transitions in the same run; a new run starts at three. The button is hidden in production builds (`npm run build` / `npm run preview`).
+
+### Final chapter
+Two extra lives are granted once on entering Level 4 (five on a fresh direct run). The approach timer stops at the boss arena. Dodge the warning lanes using G, jump to the glowing chest and attack during recovery with J/K. Energy regenerates in the arena. Complete the core interaction with E and reach the exit for the campaign ending. Previously completed levels automatically unlock their newly registered successors without deleting saved best scores.
+
+### Cinematic story
+Eight skippable Phaser motion-comic sequences connect the campaign: prologue, three interludes, victory epilogue, equipment reveal, gravity awakening and Titan transformation. SPACE/ENTER reveals text or advances; ESC or SKIP exits immediately. C on title replays the prologue. Opening and mini-scenes are remembered in the existing save; completed chapters always show their transition. Mid-level cinematics pause gameplay and HUD, preserving mission state. No external video or network required. See [cinematic implementation](docs/CUTSCENES.md).

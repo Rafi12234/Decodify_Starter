@@ -1,19 +1,11 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
-import { ANIM_KEYS, CHARACTER_MANIFEST } from '@/content/assetManifest';
-import { bus } from '@/core/EventBus';
 import { input } from '@/systems/InputManager';
-import {
-  computeFlippedOffsetY,
-  computeGravityOffsetY,
-  computeJumpVelocity,
-  isMovingAwayFromGravity,
-  resolvePlayerAnimState,
-} from '@/systems/PlayerPhysics';
+import { sfx } from '@/core/sfx';
 import { approach } from '@/utils/math';
+import { gravityOffset, awayVelocity, towardSurface, flippedBodyOffsetY, type GravitySign } from '@/utils/gravity';
 import type { PlayerSpec } from '@/content/player';
-import type { GravityDirection, PlayerAnimState } from '@/types';
 
 export const PLAYER_ANIM = {
   idle: 'player-idle',
@@ -21,34 +13,21 @@ export const PLAYER_ANIM = {
   jump: 'player-jump',
   fall: 'player-fall',
   hurt: 'player-hurt',
-  land: 'player-land',
-  attack: 'player-attack',
-  interact: 'player-interact',
-  death: 'player-death',
 } as const;
 
-export interface PlayerVisualProfile {
-  texture: string;
-  defaultFrame?: string | number;
-  scale?: number;
-  body: { width: number; height: number; offsetX: number; offsetY: number };
-  anims: Partial<Record<PlayerAnimState, string>>;
-}
-
-const GRAVITY_COOLDOWN_MS = 400;
-const LAND_ANIM_MS = 100;
-const HURT_ANIM_MS = 220;
-
 /**
- * The Guardian character controller.
+ * The reference character controller.
  *
- * Preserves the starter's responsive feel (acceleration, variable-height jump,
- * coyote time, jump buffer) and adds:
- *  - signed per-body gravity switching (`+1` floor / `-1` ceiling) without
- *    mutating world gravity
- *  - strict animation priority state machine:
- *    Death → Hurt → Attack → Interact → Landing → Jump/Fall → Running → Idle
- *  - clean visual profile hook for N6 once HYDROGEN's hero atlas is ready
+ * The feel comes from four things working together:
+ *   1. acceleration toward a target speed (not instant velocity)
+ *   2. a variable-height jump (release early to cut the jump)
+ *   3. coyote time (jump shortly after leaving a ledge)
+ *   4. a jump buffer (press slightly before landing)
+ *
+ * All numbers live in src/config/physics.ts and are live-editable with `~`.
+ *
+ * Want your own hero? Subclass this in src/content/player.ts and override
+ * `update()` — see docs/EXTENDING.md.
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
@@ -56,189 +35,78 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly spec: PlayerSpec;
   dead = false;
 
-  /** Signed vertical gravity direction: +1 = normal (down), -1 = inverted (up). */
-  gravityDir: GravityDirection = 1;
-  /** Gated until Level 3 reactor (or Level 4 direct access). */
-  gravityUnlocked = false;
-
   private coyote = 0;
   private buffer = 0;
   private jumpCutDone = true;
   private invulnUntil = 0;
-  private facing: 1 | -1 = 1;
-  private wasOnGround = false;
-
-  private nextGravityFlipAt = 0;
-  private hurtUntil = 0;
-  private attackUntil = 0;
-  private interactUntil = 0;
-  private landUntil = 0;
-  private currentAnimState: PlayerAnimState = 'idle';
-
-  private bodyConfig: { width: number; height: number; offsetX: number; offsetY: number };
-  private animMap: Record<PlayerAnimState, string> = {
-    idle: PLAYER_ANIM.idle,
-    run: PLAYER_ANIM.run,
-    jump: PLAYER_ANIM.jump,
-    fall: PLAYER_ANIM.fall,
-    hurt: PLAYER_ANIM.hurt,
-    land: PLAYER_ANIM.land,
-    attack: PLAYER_ANIM.attack,
-    interact: PLAYER_ANIM.interact,
-    death: PLAYER_ANIM.death,
-  };
+  private facing = 1;
+  private visualLockUntil = 0;
+  private wasGrounded = false;
+  private meleeUntil = 0;
+  private nextMeleeAt = 0;
+  gravitySign: GravitySign = 1;
+  gravityUnlocked = false;
+  private nextFlipAt = 0;
+  private ignoreGroundUntil = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
     this.spec = spec;
-    this.bodyConfig = { ...spec.body };
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
     this.setDepth(DEPTH.player);
-    this.applyBodyBox();
+    this.body.setSize(spec.body.width, spec.body.height);
+    this.body.setOffset(spec.body.offsetX, spec.body.offsetY);
     this.body.setCollideWorldBounds(false);
-
-    // N6: Bind normalized Guardian hero atlas & animations when preloaded.
-    const heroSpec = CHARACTER_MANIFEST.hero;
-    if (scene.textures.exists(heroSpec.atlasKey)) {
-      this.applyVisualProfile({
-        texture: heroSpec.atlasKey,
-        defaultFrame: 'idle-0',
-        scale: heroSpec.displayScale,
-        body: heroSpec.body,
-        anims: {
-          idle: ANIM_KEYS.hero.idle,
-          run: ANIM_KEYS.hero.run,
-          jump: ANIM_KEYS.hero.jump,
-          fall: ANIM_KEYS.hero.fall,
-          land: ANIM_KEYS.hero.land,
-          attack: ANIM_KEYS.hero.slash,
-          interact: ANIM_KEYS.hero.interact,
-          hurt: ANIM_KEYS.hero.hurt,
-          death: ANIM_KEYS.hero.hurt,
-        },
-      });
-    } else {
-      this.playStateAnim('idle');
-    }
+    this.play(PLAYER_ANIM.idle);
   }
 
   /** Facing direction: 1 = right, -1 = left. */
-  get direction(): 1 | -1 {
+  get direction(): number {
     return this.facing;
   }
 
-  /** Current priority-resolved animation state. */
-  get animState(): PlayerAnimState {
-    return this.currentAnimState;
+  get grounded(): boolean {
+    return this.gravitySign === 1
+      ? this.body.blocked.down || this.body.touching.down
+      : this.body.blocked.up || this.body.touching.up;
   }
 
-  /** True when standing on the active gravity surface (floor if +1, ceiling if -1). */
-  get isGrounded(): boolean {
-    return this.gravityDir > 0 ? this.body.blocked.down : this.body.blocked.up;
+  canFlipGravity(time: number): boolean {
+    return this.gravityUnlocked && !this.dead && time >= this.nextFlipAt;
+  }
+
+  /** Flip only this player. World gravity and enemy gravity stay unchanged. */
+  flipGravity(time: number): boolean {
+    if (!this.canFlipGravity(time)) return false;
+    this.gravitySign = this.gravitySign === 1 ? -1 : 1;
+    this.nextFlipAt = time + 400;
+    this.ignoreGroundUntil = time + 100;
+    this.coyote = this.buffer = 0;
+    this.jumpCutDone = true;
+    this.wasGrounded = false;
+    this.body.setVelocityY(0);
+    this.body.setGravityY(gravityOffset(this.gravitySign, TUNING.gravity));
+    this.setFlipY(this.gravitySign === -1);
+    this.body.setOffset(this.spec.body.offsetX, flippedBodyOffsetY(this.gravitySign, this.frame.height, this.spec.body.height, this.spec.body.offsetY));
+    return true;
   }
 
   isInvulnerable(time: number): boolean {
     return time < this.invulnUntil;
   }
 
-  /** Apply processed hero atlas, anim keys, and body box (used by N6). */
-  applyVisualProfile(profile: PlayerVisualProfile): void {
-    if (this.scene.textures.exists(profile.texture)) {
-      this.setTexture(profile.texture, profile.defaultFrame);
-    }
-    if (typeof profile.scale === 'number') {
-      this.setScale(profile.scale);
-    }
-    this.bodyConfig = { ...profile.body };
-    this.animMap = { ...this.animMap, ...profile.anims };
-    this.applyBodyBox();
-    this.playStateAnim(this.currentAnimState, true);
-  }
-
-  private applyBodyBox(): void {
-    const offsetY = computeFlippedOffsetY(
-      this.height,
-      this.bodyConfig.height,
-      this.bodyConfig.offsetY,
-      this.gravityDir,
-    );
-    this.body.setSize(this.bodyConfig.width, this.bodyConfig.height);
-    this.body.setOffset(this.bodyConfig.offsetX, offsetY);
-  }
-
-  /** Trigger a priority-locked action animation (attack or rescue interact). */
-  triggerActionAnim(state: 'attack' | 'interact', durationMs: number, time: number): void {
-    if (this.dead) return;
-    if (state === 'attack') {
-      this.attackUntil = Math.max(this.attackUntil, time + durationMs);
-    } else {
-      this.interactUntil = Math.max(this.interactUntil, time + durationMs);
-    }
-  }
-
-  /** Attempt to flip personal gravity. Returns true if flipped. */
-  tryFlipGravity(time: number): boolean {
-    if (this.dead || !this.gravityUnlocked) return false;
-    if (time < this.nextGravityFlipAt) return false;
-
-    this.nextGravityFlipAt = time + GRAVITY_COOLDOWN_MS;
-    this.gravityDir = (this.gravityDir * -1) as GravityDirection;
-    this.setFlipY(this.gravityDir < 0);
-    this.applyBodyBox();
-
-    this.body.setGravityY(computeGravityOffsetY(this.gravityDir, TUNING.gravity));
-    this.body.setVelocityY(0);
-    this.coyote = 0;
-    this.buffer = 0;
-    this.jumpCutDone = true;
-
-    bus.emit('gravity:switched', {
-      direction: this.gravityDir,
-      x: this.x,
-      y: this.y,
-      cooldownMs: GRAVITY_COOLDOWN_MS,
-    });
-    return true;
-  }
-
-  /** Reset gravity to normal floor orientation (used on respawn/retry). */
-  resetGravity(): void {
-    this.gravityDir = 1;
-    this.setFlipY(false);
-    this.body.setGravityY(0);
-    this.applyBodyBox();
-  }
-
   override update(time: number, delta: number): void {
     if (this.dead) return;
 
     const dt = Math.min(delta, 40) / 1000;
+    this.body.setGravityY(gravityOffset(this.gravitySign, TUNING.gravity));
+    const onGround = time >= this.ignoreGroundUntil && this.grounded;
 
-    // Keep per-body gravity offset synced with live TUNING.gravity.
-    this.body.setGravityY(computeGravityOffsetY(this.gravityDir, TUNING.gravity));
-
-    // Allow full upward spring launch speed while still capping fall speed in the gravity direction.
-    const maxVy = Math.max(TUNING.maxFall, TUNING.springVelocity + 120);
-    this.body.setMaxVelocity(TUNING.maxRun * 2.2, maxVy);
-    if (this.gravityDir > 0 && this.body.velocity.y > TUNING.maxFall) {
-      this.body.setVelocityY(TUNING.maxFall);
-    } else if (this.gravityDir < 0 && this.body.velocity.y < -TUNING.maxFall) {
-      this.body.setVelocityY(-TUNING.maxFall);
-    }
-
-    // --- gravity flip input ---------------------------------------------
-    if (input.consumeGravity()) {
-      this.tryFlipGravity(time);
-    }
-
-    const onGround = this.isGrounded;
-    if (!this.wasOnGround && onGround) {
-      this.landUntil = time + LAND_ANIM_MS;
-    }
-    this.wasOnGround = onGround;
+    // Terminal velocity is enforced here so the tuning panel can change it.
+    this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
 
     // --- coyote time + jump buffer -------------------------------------
     this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
@@ -251,113 +119,117 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
     this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
-    if (dir !== 0) {
-      this.facing = dir > 0 ? 1 : -1;
+    if (dir !== 0 && !this.isMeleeActive(time)) {
+      this.facing = dir;
       this.setFlipX(dir < 0);
     }
 
     // --- jump ------------------------------------------------------------
+    // A grounded jump wins. If there is no coyote time left, the subclass gets
+    // a chance to spend the press on an air jump instead.
     if (this.buffer > 0) {
       if (this.coyote > 0) {
-        this.body.setVelocityY(computeJumpVelocity(this.gravityDir, TUNING.jumpVelocity));
+        this.body.setVelocityY(awayVelocity(this.gravitySign, TUNING.jumpVelocity));
+        sfx.play('jump');
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
-        this.landUntil = 0;
-        bus.emit('player:jumped', { x: this.x, y: this.y, gravity: this.gravityDir });
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
-        this.landUntil = 0;
       }
     }
 
     // Release early => shorter hop. Only cut once per jump.
-    if (
-      !input.jumpHeld &&
-      !this.jumpCutDone &&
-      isMovingAwayFromGravity(this.body.velocity.y, this.gravityDir)
-    ) {
+    if (!input.jumpHeld && !this.jumpCutDone && towardSurface(this.gravitySign, this.body.velocity.y) < 0) {
       this.body.setVelocityY(this.body.velocity.y * TUNING.jumpCut);
       this.jumpCutDone = true;
     }
 
-    // --- priority animation state machine -------------------------------
-    const nextState = resolvePlayerAnimState({
-      dead: this.dead,
-      hurtActive: time < this.hurtUntil,
-      attackActive: time < this.attackUntil,
-      interactActive: time < this.interactUntil,
-      landActive: time < this.landUntil,
-      onGround,
-      velocityX: this.body.velocity.x,
-      velocityY: this.body.velocity.y,
-      gravityDir: this.gravityDir,
-    });
-    this.playStateAnim(nextState);
+    // --- animation -------------------------------------------------------
+    const vx = Math.abs(this.body.velocity.x);
+    if (onGround && !this.wasGrounded && towardSurface(this.gravitySign, this.body.velocity.y) >= 0 && time >= this.visualLockUntil && this.spec.texture === 'guardian') {
+      this.play('guardian-land', true);
+      this.visualLockUntil = time + 90;
+    }
+    this.wasGrounded = onGround;
+    if (time < this.visualLockUntil) {
+      // Keep the short hurt/rescue/landing pose.
+    } else if (!onGround || towardSurface(this.gravitySign, this.body.velocity.y) < -20) {
+      this.play(towardSurface(this.gravitySign, this.body.velocity.y) < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
+    } else if (vx > 18) {
+      this.play(PLAYER_ANIM.run, true);
+    } else {
+      this.play(PLAYER_ANIM.idle, true);
+    }
 
     // --- invulnerability blink -------------------------------------------
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
   }
 
-  private playStateAnim(state: PlayerAnimState, force = false): void {
-    if (!force && state === this.currentAnimState && this.anims.isPlaying) return;
-    this.currentAnimState = state;
-
-    const anims = this.scene.anims;
-    const preferred = this.animMap[state];
-    if (anims.exists(preferred)) {
-      this.play(preferred, true);
-      return;
-    }
-
-    // Safe fallback when using starter 8-frame sheet before N6 binds custom atlas.
-    const fallback: PlayerAnimState =
-      state === 'death' || state === 'hurt'
-        ? 'hurt'
-        : state === 'land' || state === 'interact' || state === 'attack'
-          ? 'idle'
-          : state;
-    const fallbackKey = this.animMap[fallback];
-    if (anims.exists(fallbackKey)) {
-      this.play(fallbackKey, true);
-    }
+  /** Starter blade: short active slash, then recovery. No energy cost. */
+  beginMelee(time: number): boolean {
+    if (this.dead || this.spec.texture !== 'guardian' || time < this.nextMeleeAt ||
+        (time < this.visualLockUntil && this.anims.currentAnim?.key === PLAYER_ANIM.hurt)) return false;
+    this.meleeUntil = time + 150;
+    this.nextMeleeAt = time + 400;
+    this.visualLockUntil = this.meleeUntil;
+    this.play('guardian-slash', true);
+    return true;
   }
 
-  /** A stomp bounce (gravity-aware). Refills the jump so chaining feels good. */
+  isMeleeActive(time: number): boolean {
+    return !this.dead && time < this.meleeUntil;
+  }
+
+  blastPose(time: number): void {
+    if(this.dead||time<this.visualLockUntil)return;
+    this.play('guardian-blast',true);this.visualLockUntil=time+140;
+  }
+
+  rescuePose(time: number): void {
+    if (this.dead || this.spec.texture !== 'guardian' || time < this.visualLockUntil) return;
+    this.play('guardian-rescue', true);
+    this.visualLockUntil = time + 180;
+  }
+
+  /** A stomp bounce. Refills the jump so chaining feels good. */
   bounce(strength = TUNING.stompBounce): void {
-    this.body.setVelocityY(computeJumpVelocity(this.gravityDir, strength));
+    this.body.setVelocityY(awayVelocity(this.gravitySign, strength));
     this.jumpCutDone = true;
   }
 
-  /** Extension hook for extra air jumps. */
+  /**
+   * Extension hook for extra air jumps.
+   *
+   * The default does nothing. Override it in a `Player` subclass, apply your
+   * own upward velocity, and return `true` when you have handled the press.
+   * See docs/CHALLENGES.md, challenge 8.
+   */
   protected tryAirJump(): boolean {
     return false;
   }
 
   springBounce(): void {
-    this.body.setVelocityY(computeJumpVelocity(this.gravityDir, TUNING.springVelocity));
-    // Never cut a spring launch if the player isn't holding jump when bouncing.
-    this.jumpCutDone = true;
+    this.body.setVelocityY(awayVelocity(this.gravitySign, TUNING.springVelocity));
+    this.jumpCutDone = false;
   }
 
-  /** Take a hit. Returns false when still invulnerable (nothing happened). */
+  /**
+   * Take a hit. Returns false when still invulnerable (nothing happened).
+   */
   hurt(fromX: number, time: number): boolean {
     if (this.dead || this.isInvulnerable(time)) return false;
 
+    this.meleeUntil = 0;
     this.invulnUntil = time + TUNING.invulnMs;
-    this.hurtUntil = time + HURT_ANIM_MS;
     const away = this.x < fromX ? -1 : 1;
-    this.body.setVelocity(
-      away * TUNING.knockbackX,
-      computeJumpVelocity(this.gravityDir, TUNING.knockbackY),
-    );
-    this.playStateAnim('hurt', true);
+    this.body.setVelocity(away * TUNING.knockbackX, awayVelocity(this.gravitySign, TUNING.knockbackY));
+    this.play(PLAYER_ANIM.hurt, true);
+    this.visualLockUntil = time + 150;
 
     this.setTint(0xff8a8a);
-    this.scene.time.delayedCall(150, () => {
-      if (this.active) this.clearTint();
-    });
+    this.scene.time.delayedCall(150, () => this.clearTint());
     return true;
   }
 
@@ -366,14 +238,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead) return;
     this.dead = true;
     this.body.checkCollision.none = true;
-    this.body.setVelocity(0, computeJumpVelocity(this.gravityDir, 260));
+    this.body.setVelocity(0, awayVelocity(this.gravitySign, 260));
     this.body.setAllowGravity(true);
-    this.playStateAnim('death', true);
+    this.play(PLAYER_ANIM.hurt, true);
     this.setTint(0xff6b6b);
     this.scene.tweens.add({
       targets: this,
       alpha: 0,
-      y: this.y - this.gravityDir * 48,
+      y: this.y - this.gravitySign * 48,
       duration: 550,
       delay: 120,
     });
