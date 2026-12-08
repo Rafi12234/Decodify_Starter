@@ -36,12 +36,22 @@ async function bootToTitle(page: Page): Promise<void> {
   await expect.poll(() => activeScenes(page)).toContain('Title');
 }
 
-async function bootToLevel(page: Page): Promise<void> {
+async function skipCinematic(page: Page, id: string): Promise<void> {
+  await expect.poll(()=>page.evaluate(()=>{
+    const game=(window as any).__DECODIFY__;
+    return game.scene.isActive('Cutscene') ? game.scene.getScene('Cutscene').dataIn.id : null;
+  })).toBe(id);
+  await page.keyboard.press('Escape');
+  await expect.poll(()=>activeScenes(page)).not.toContain('Cutscene');
+}
+async function enterSelect(page: Page): Promise<void> {
   await bootToTitle(page);
-
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
-  expect(await activeScenes(page)).toContain('LevelSelect');
+  await skipCinematic(page,'opening');
+  await expect.poll(()=>activeScenes(page)).toContain('LevelSelect');
+}
+async function bootToLevel(page: Page): Promise<void> {
+  await enterSelect(page);
 
   await page.keyboard.press('Enter');
   await page.waitForTimeout(700);
@@ -93,6 +103,10 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
     scene.player.body.reset(scene.level.goal.x, scene.level.goal.y - 30);
   });
 
+  await expect.poll(()=>activeScenes(page)).toContain('Cutscene');
+  const savedBeforeCinematic=await page.evaluate(()=>JSON.parse(localStorage.getItem('decodify.save.v1')??'null'));
+  expect(savedBeforeCinematic.unlocked).toContain('1-2');
+  await skipCinematic(page,'after-1');
   await page.waitForFunction(
     () => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.isActive('Result'),
     null,
@@ -176,9 +190,7 @@ test('starter sword defeats a nearby monster', async ({ page }) => {
 
 test('Chapter 2 workshop unlocks both weapons before timer, then requires the elite crystal and all five rescues', async ({page})=>{
   const errors=collectErrors(page);
-  await bootToTitle(page);
-  await page.keyboard.press('Enter');
-  await expect.poll(()=>activeScenes(page)).toContain('LevelSelect');
+  await enterSelect(page);
   await page.keyboard.press('u');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
@@ -194,6 +206,7 @@ test('Chapter 2 workshop unlocks both weapons before timer, then requires the el
   await moveTo(432,460);await page.keyboard.press('e');
   await expect.poll(async()=> (await snap()).weapons).toBe(2);
   expect((await snap()).energy).toBe(100);
+  await skipCinematic(page,'weapons');
   await moveTo(570,460);
   await expect.poll(async()=> (await snap()).timerRunning).toBe(true);
   await page.keyboard.press('k');
@@ -213,6 +226,7 @@ test('Chapter 2 workshop unlocks both weapons before timer, then requires the el
   await moveTo(3472,460);
   await expect.poll(async()=> (await snap()).canExit).toBe(true);
   await moveTo(3536,460);
+  await skipCinematic(page,'after-2');
   await expect.poll(()=>activeScenes(page)).toContain('Result');
   expect(errors,errors.join('\n')).toEqual([]);
 });
@@ -220,9 +234,7 @@ test('Chapter 2 workshop unlocks both weapons before timer, then requires the el
 
 test('Chapter 3 reactor unlocks personal gravity and gates escape on both switches and three fragments', async ({page})=>{
   const errors=collectErrors(page);
-  await bootToTitle(page);
-  await page.keyboard.press('Enter');
-  await expect.poll(()=>activeScenes(page)).toContain('LevelSelect');
+  await enterSelect(page);
   await page.keyboard.press('u');
   await page.waitForTimeout(300);
   await page.keyboard.press('3');
@@ -235,6 +247,11 @@ test('Chapter 3 reactor unlocks personal gravity and gates escape on both switch
   expect((await snap()).sign).toBe(1);
   await moveTo(9*32+16,460);
   await expect.poll(async()=> (await snap()).gravityUnlocked).toBe(true);
+  await expect.poll(()=>activeScenes(page)).toContain('Cutscene');
+  const beforeStory=await snap();
+  await page.waitForTimeout(1300);
+  expect(await snap()).toEqual(beforeStory);
+  await skipCinematic(page,'awakening');
   expect((await snap()).canExit).toBe(false);
   await page.keyboard.press('g');
   await expect.poll(async()=> (await snap()).sign).toBe(-1);
@@ -263,6 +280,48 @@ test('Chapter 3 reactor unlocks personal gravity and gates escape on both switch
   await page.waitForTimeout(450);await page.keyboard.press('g');
   await expect.poll(async()=> (await snap()).sign).toBe(1);
   await moveTo(100*32+16,460);
+  await skipCinematic(page,'after-3');
   await expect.poll(()=>activeScenes(page)).toContain('Result');
   expect(errors,errors.join('\n')).toEqual([]);
+});
+
+test('opening skip persists and C replays it without erasing progress',async({page})=>{
+ const errors=collectErrors(page);
+ await enterSelect(page);
+ await page.reload();
+ await expect.poll(()=>activeScenes(page)).toContain('Title');
+ await page.keyboard.press('Enter');
+ await expect.poll(()=>activeScenes(page)).toContain('LevelSelect');
+ await page.keyboard.press('Escape');
+ await expect.poll(()=>activeScenes(page)).toContain('Title');
+ await page.keyboard.press('c');
+ await skipCinematic(page,'opening');
+ await expect.poll(()=>activeScenes(page)).toContain('LevelSelect');
+ expect(errors,errors.join('\n')).toEqual([]);
+});
+
+test('final reveal pauses the encounter and victory routes to results',async({page})=>{
+ const errors=collectErrors(page);
+ await enterSelect(page);await page.keyboard.press('u');
+ await page.keyboard.press('4');
+ await expect.poll(()=>page.evaluate(()=> (window as any).__DECODIFY__.scene.getScene('Game').levelDef?.id)).toBe('1-4');
+ // Controlled state setup; tests scene flow, not a full boss playthrough.
+ await page.evaluate(()=>{
+   const s=(window as any).__DECODIFY__.scene.getScene('Game');
+   for(const e of s.groups.enemies.getChildren()){e.alive=false;e.body.enable=false;}
+   for(const id of ['l4-switch-a','l4-switch-b','l4-switch-c'])s.mission.activateSwitch(id);
+   s.mission.rescue('l4-keeper');s.player.body.reset(72*32+16,460);
+ });
+ await expect.poll(()=>activeScenes(page)).toContain('Cutscene');
+ const state=()=>page.evaluate(()=>{const s=(window as any).__DECODIFY__.scene.getScene('Game');return {snapshot:s.mission.snapshot(),fight:s.fortress.fight.state,hp:s.fortress.fight.hp};});
+ const before=await state();await page.waitForTimeout(1200);expect(await state()).toEqual(before);
+ await skipCinematic(page,'titan');
+ await page.evaluate(()=>{
+   const s=(window as any).__DECODIFY__.scene.getScene('Game');
+   s.mission.defeatBoss();s.mission.neutralizeCore();s.completeLevel();
+ });
+ await skipCinematic(page,'victory');
+ await expect.poll(()=>activeScenes(page)).toContain('Result');
+ expect(await page.evaluate(()=> (window as any).__DECODIFY__.scene.getScene('Result').result.outcome)).toBe('complete');
+ expect(errors,errors.join('\n')).toEqual([]);
 });

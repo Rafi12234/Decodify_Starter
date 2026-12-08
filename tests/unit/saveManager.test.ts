@@ -12,6 +12,19 @@ function memoryStorage(): StorageLike & { dump: () => Map<string, string> } {
 }
 
 describe('SaveManager', () => {
+  it('persists viewed stories alongside old scores and resets them explicitly',()=>{
+    const storage=memoryStorage();
+    storage.setItem('decodify.save.v1',JSON.stringify({version:1,unlocked:['1-1','1-2'],best:{'1-1':{coins:20,score:900}}}));
+    const first=new SaveManager(storage);
+    expect(first.hasSeenCutscene('opening')).toBe(false);
+    first.markCutsceneSeen('opening');first.markCutsceneSeen('opening');
+    const second=new SaveManager(storage);
+    expect(second.hasSeenCutscene('opening')).toBe(true);
+    expect(second.snapshot.cutscenes).toEqual(['opening']);
+    expect(second.bestFor('1-1')).toEqual({coins:20,score:900});
+    expect(second.isUnlocked('1-2')).toBe(true);
+    second.reset();expect(second.hasSeenCutscene('opening')).toBe(false);
+  });
   it('starts with only the first level unlocked', () => {
     const save = new SaveManager(memoryStorage());
     expect(save.isUnlocked('1-1')).toBe(true);

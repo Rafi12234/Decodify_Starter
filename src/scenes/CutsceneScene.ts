@@ -113,6 +113,17 @@ export class CutsceneScene extends Phaser.Scene {
    const diamond=this.add.graphics();diamond.fillStyle(color,0.9);diamond.fillTriangle(x,y-25,x-15,y,x+15,y);diamond.fillTriangle(x,y+25,x-15,y,x+15,y);diamond.lineStyle(2,0xffffff,0.85);diamond.lineBetween(x,y-19,x,y+18);shot.add(diamond);
    this.tweens.add({targets:glow,alpha:0.07,scale:1.7,duration:950,yoyo:true,repeat:-1});
   }
+  if(p.effect==='forge'){
+   const g=this.add.graphics();g.fillStyle(0x4b332c,0.94).fillRoundedRect(394,308,172,62,5);
+   g.lineStyle(3,0xcf9a62).strokeRoundedRect(394,308,172,62,5);
+   g.lineStyle(8,0xcff4ff).lineBetween(416,334,470,313);g.lineStyle(5,0xf2c374).lineBetween(427,318,439,342);
+   g.fillStyle(0x6cbbf2).fillRoundedRect(494,317,48,15,3);g.fillRect(501,331,10,13);shot.add(g);
+  }
+  if(p.speaker==='Lord Vortex'&&!p.cast.some(c=>c.actor==='titan')){
+   const ring=this.add.circle(480,230,64,0x452069,0.7).setStrokeStyle(3,0xd2a0ff);shot.add(ring);
+   const sigil=this.add.text(480,230,'V',{fontFamily:GAME.FONT,fontSize:'54px',fontStyle:'bold',color:'#e5c6ff'}).setOrigin(0.5);shot.add(sigil);
+   this.tweens.add({targets:ring,alpha:0.45,scale:1.12,duration:800,yoyo:true,repeat:-1});
+  }
   if(p.effect==='cage'){
    const cage=this.add.graphics();cage.lineStyle(5,0xa9a8bc,0.9);cage.strokeRect(570,216,160,182);
    for(let x=590;x<730;x+=23)cage.lineBetween(x,216,x,398);shot.add(cage);
@@ -131,7 +142,8 @@ export class CutsceneScene extends Phaser.Scene {
   if(this.closed)return;
   this.elapsed+=delta;
   const n=Math.floor(this.elapsed/21);
-  this.subtitle.setText(this.panel.dialogue.slice(0,n));
+  const text=this.panel.dialogue.slice(0,n);
+  if(this.subtitle.text!==text)this.subtitle.setText(text);
   this.progress.setDisplaySize(Math.max(1,960*Math.min(1,this.elapsed/this.panel.ms)),3);
   this.musicClock+=delta;
   if(this.musicClock>=650){this.musicClock%=650;sfx.storyNote(this.panel.mood,this.note++);}

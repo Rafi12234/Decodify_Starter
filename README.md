@@ -135,3 +135,6 @@ When running `npm run dev`, click the green **+** next to the hearts to add one 
 
 ### Final chapter
 Two extra lives are granted once on entering Level 4 (five on a fresh direct run). The approach timer stops at the boss arena. Dodge the warning lanes using G, jump to the glowing chest and attack during recovery with J/K. Energy regenerates in the arena. Complete the core interaction with E and reach the exit for the campaign ending. Previously completed levels automatically unlock their newly registered successors without deleting saved best scores.
+
+### Cinematic story
+Eight skippable Phaser motion-comic sequences connect the campaign: prologue, three interludes, victory epilogue, equipment reveal, gravity awakening and Titan transformation. SPACE/ENTER reveals text or advances; ESC or SKIP exits immediately. C on title replays the prologue. Opening and mini-scenes are remembered in the existing save; completed chapters always show their transition. Mid-level cinematics pause gameplay and HUD, preserving mission state. No external video or network required. See [cinematic implementation](docs/CUTSCENES.md).

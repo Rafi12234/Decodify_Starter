@@ -21,3 +21,5 @@ Story, four chapter objectives, controls, physics plan, enemy/weapon/rescue logi
 Chapter 3 is implemented on `Rafi-Samanta`; see [Level 3 implementation](LEVEL3_IMPLEMENTATION.md). Chapter 4 is now implemented.
 
 Chapter 4 is implemented on `Rafi-Samanta`; see [Level 4 implementation](LEVEL4_IMPLEMENTATION.md). All four campaign levels are registered. Final browser testing and submission verification remain required.
+
+[Cutscene implementation and scripts](CUTSCENES.md) — eight skippable story sequences, visual sources, transition rules and testing.
