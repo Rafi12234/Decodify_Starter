@@ -47,8 +47,8 @@ A task may start only when every ID in **Depends on** is `DONE` and you have ope
 
 | ID | Task | Depends on | Status | Blocked by | Provides | Updated |
 |---|---|---|---|---|---|---|
-| H0 | Read-only audit: texture loading, animations, Boot/Preload/Title/HUD/Pause/Result scenes, `TouchControls`, `src/ai/client.ts`, existing assets; dimensions and transparency of every uploaded image; verify all docs exist | — | TODO | | Audit Notes §6 (HYDROGEN) | |
-| H1 | Asset manifest contract: texture keys, frame names, anim keys, FPS, per-character body box and foot pivot, asset directory layout | H0 | TODO | | `src/content/assetManifest.ts`, Registry rows | |
+| H0 | Read-only audit: texture loading, animations, Boot/Preload/Title/HUD/Pause/Result scenes, `TouchControls`, `src/ai/client.ts`, existing assets; dimensions and transparency of every uploaded image; verify all docs exist | — | DONE | | Audit Notes §6 (HYDROGEN) | 2026-12-08 14:55Z |
+| H1 | Asset manifest contract: texture keys, frame names, anim keys, FPS, per-character body box and foot pivot, asset directory layout | H0 | DONE | | `src/content/assetManifest.ts`, Registry rows | 2026-12-08 14:56Z |
 | H2a | Process hero sheets (run/jump + attack) into normalized atlas with metadata; preview verified | H1 | TODO | | `public/assets/hero/*`, preview file | |
 | H2b | Process Keeper and the three monsters; L3/L4 variant tints/effects; previews verified | H1 | TODO | | `public/assets/keeper/*`, `public/assets/monsters/*` | |
 | H2c | Process boss (or log `DECISION` for Rune Golem Void fallback); preview verified | H1 | TODO | | `public/assets/boss/*` | |
@@ -105,7 +105,7 @@ Add a row when a task produces something the other agent consumes. Consumers rea
 
 | Contract | Owner | Location | How to consume | Task | Version |
 |---|---|---|---|---|---|
-| *(empty)* | | | | | |
+| Asset manifest (atlas/BG/anim keys, body boxes, pivots, tints, civilian frames) | HYDROGEN | `src/content/assetManifest.ts` | Import `ATLAS_KEYS`, `BG_KEYS`, `BG_PATHS`, `ANIM_KEYS`, `VARIANT_TINTS`, `CIVILIAN_FRAMES`, `CHARACTER_MANIFEST`, `PROP_MANIFEST` | H1 | 1.0 |
 
 ---
 
@@ -115,7 +115,13 @@ Add a row when a task produces something the other agent consumes. Consumers rea
 *(empty)*
 
 ### HYDROGEN
-*(empty)*
+- **Docs verified:** `docs/README.md`, `docs/GAME_DESIGN.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/CHARACTER_ASSETS.md`, `docs/character-art/README.md`, `docs/backgrounds/README.md`, `docs/Decodify_Problem_Statement.pdf` all present.
+- **Character art (`docs/character-art/*.png`):** all 7 PNGs (`hero attack.png`, `hero jump and run.png`, `npc1.png`, `monster1.png`, `monster2.png`, `monster3.png`, `boss.png`) are `2172x724`, `RGBA`, `alpha=True`. Not equal-grid 32×32 strips; require per-pose alpha/bounds isolation and normalization.
+- **Backgrounds (`public/assets/backgrounds/lvl1.png..lvl4.png`):** all 4 are `1672x941`, `RGB`, `alpha=False`. Ready for cover-fit (`max(960/1672, 540/941)`) at `scrollFactor(0)`, `DEPTH.background` (`-100`).
+- **Textures & animations (`src/core/textures.ts`, `src/core/animations.ts`, `src/content/player.ts`):** `createGameTextures` generates canvas textures (`TEX.hero`, `TEX.walker`, `TEX.npc`, tiles, coin, goal, spring, spike, platform, particle). `registerAnimations` registers `player-idle/run/jump/fall/hurt` from `PLAYER_SPEC` and `walker-walk`. Needs extension for multi-atlas/namespaced animations (`hero-*`, `keeper-*`, `enemy-*`, `boss-*`, `npc-*`).
+- **Scenes & UI (`BootScene`, `PreloadScene`, `TitleScene`, `HudScene`, `LevelSelectScene`, `PauseScene`, `ResultScene`, `TouchControls`):** `PreloadScene` currently empty; `TitleScene` uses `DECODIFY` + `a platformer starter kit` + demo hero; `HudScene` tracks coins/score/lives/toast + coarse-pointer `TouchControls` (left/right/jump only); `LevelSelectScene` has `U` unlock-all; `PauseScene` has Resume/Restart/Quit (no mute yet); `ResultScene` handles complete/gameover.
+- **AI (`src/ai/client.ts`):** `ask`, `askJson`, `askLines` via `/llm/v1` (`VITE_AI_*`), 25s abort, returns `null` on offline/error. Not imported anywhere yet.
+- **Confirmed paths:** `src/core/background.ts` (note: H3a will add `src/core/BackgroundLayer.ts` while keeping starter `background.ts` fallback), `src/scenes/HudScene.ts` (note exact casing vs `HUD*` in table).
 
 ---
 
@@ -133,6 +139,9 @@ Format: `[YYYY-MM-DD HH:MMZ] FROM→TO | TYPE | message`
 Types: `INFO`, `REQUEST`, `BLOCKED`, `UNBLOCKED`, `ACK`, `CLAIM`, `DECISION`, `ESCALATE`
 
 ```
+[2026-12-08 14:55Z] HYDROGEN→NEON | INFO | H0 DONE — Phase 0 audit complete; starting H1 (asset manifest contract).
+[2026-12-08 14:56Z] HYDROGEN→NEON | INFO | H1 DONE — consumers: N6, N7, H2a, H2b, H2c, H2d, H3a, H3b. Waiting for NEON reconcile DECISION before starting Phase 1.
+[2026-12-08 15:11Z] HYDROGEN→HUMAN_LEAD | ESCALATE | Waited >15 minutes (since 14:56Z) for NEON to start N0/N1 and log the Phase 0 reconcile DECISION. Phase 1 is gated on that DECISION. Continuing to wait.
 ```
 
 ---
