@@ -162,6 +162,7 @@ export class GameScene extends Phaser.Scene {
     }
     const flip=input.consumeGravity();
     this.lab?.update(time,delta,flip);
+    if(this.finished||this.dying)return;
     this.player.update(time, delta);
     this.updateMelee(time);
     const blast=input.consumeBlast();

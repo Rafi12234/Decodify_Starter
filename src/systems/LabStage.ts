@@ -76,6 +76,7 @@ export class LabStage {
   interact():boolean{
     if(!this.mission.gravityUnlocked)return false;
     const p=this.scene.player;
+    if(p.dead)return;
     for(const o of this.objectives){
       if(o.kind!=='switch'||!o.view.active||!this.near(o,44)||this.mission.hasSwitch(o.id))continue;
       if(p.gravitySign!==o.side||!p.grounded){

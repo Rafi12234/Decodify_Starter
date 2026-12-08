@@ -133,7 +133,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move    SPACE / W / Z / ↑   jump    J   attack    E   rescue    K   blaster (L2)    ESC   pause',
+        'A/D or ←/→ move   SPACE jump   J sword   E interact   K blaster (L2+)   G gravity (L3+)   ESC pause',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
