@@ -227,7 +227,7 @@ export class GameScene extends Phaser.Scene {
     const near=this.captives.filter(c=>c.active&&c.near(this.player.x,this.player.y)).sort((a,b)=>Math.hypot(a.x-this.player.x,a.y-this.player.y)-Math.hypot(b.x-this.player.x,b.y-this.player.y))[0];
     for(const c of this.captives)if(c.active)c.highlight(c===near);
     if(!input.consumeInteract()||!near||!this.mission.rescue(near.rescueId))return;
-    near.release();gameState.addScore(100);
+    near.release();this.player.rescuePose(this.time.now);gameState.addScore(100);
     this.burst(near.x,near.y-15,0x7ef2d0,12);this.refreshMission();
     bus.emit('toast',{text:near.npcName==='Keeper'?'Keeper: These creatures follow someone’s orders. Come to my workshop!':near.npcName+' is safe! +100 points'+(this.mission.canExit()?' — exit open!':'')});
   }

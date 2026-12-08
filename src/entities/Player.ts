@@ -38,6 +38,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  private visualLockUntil = 0;
+  private wasGrounded = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -110,7 +112,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- animation -------------------------------------------------------
     const vx = Math.abs(this.body.velocity.x);
-    if (!onGround) {
+    if (onGround && !this.wasGrounded && this.body.velocity.y >= 0 && time >= this.visualLockUntil && this.spec.texture === 'guardian') {
+      this.play('guardian-land', true);
+      this.visualLockUntil = time + 90;
+    }
+    this.wasGrounded = onGround;
+    if (time < this.visualLockUntil) {
+      // Keep the short hurt/rescue/landing pose.
+    } else if (!onGround || this.body.velocity.y < -20) {
       this.play(this.body.velocity.y < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
     } else if (vx > 18) {
       this.play(PLAYER_ANIM.run, true);
@@ -120,6 +129,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- invulnerability blink -------------------------------------------
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+  }
+
+  rescuePose(time: number): void {
+    if (this.dead || this.spec.texture !== 'guardian' || time < this.visualLockUntil) return;
+    this.play('guardian-rescue', true);
+    this.visualLockUntil = time + 180;
   }
 
   /** A stomp bounce. Refills the jump so chaining feels good. */
@@ -154,6 +169,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
     this.play(PLAYER_ANIM.hurt, true);
+    this.visualLockUntil = time + 150;
 
     this.setTint(0xff8a8a);
     this.scene.time.delayedCall(150, () => this.clearTint());

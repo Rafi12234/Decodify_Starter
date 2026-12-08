@@ -3,6 +3,7 @@ import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
+import { preloadCampaignArt, registerCampaignArt } from '@/core/campaignArt';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
@@ -39,6 +40,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadCampaignArt(this);
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
@@ -67,6 +69,7 @@ export class PreloadScene extends Phaser.Scene {
   create(): void {
     // Animations are registered *after* preload, so a custom hero sheet is
     // guaranteed to exist when the animation frames are resolved.
+    registerCampaignArt(this);
     registerAnimations(this, PLAYER_SPEC);
     this.scene.start(SCENES.TITLE);
   }
@@ -99,14 +102,14 @@ export class TitleScene extends Phaser.Scene {
       .setShadow(0, 6, '#00000055', 12);
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(centerX, 214, 'Rise of the Last Guardian', {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',
       })
       .setOrigin(0.5);
 
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
+    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(2);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
@@ -130,7 +133,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A / D or ← →   move    SPACE / W / Z / ↑   jump    E   rescue    ESC   pause',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
