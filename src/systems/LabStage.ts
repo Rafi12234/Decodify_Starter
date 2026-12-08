@@ -89,7 +89,7 @@ export class LabStage {
         (this.gate.body as Phaser.Physics.Arcade.StaticBody).enable=false;this.gate.setVisible(false);
         this.gateLabel?.setText('ACCESS OPEN').setColor('#9fffd0');
       }
-      this.scene.refreshMission();this.announce('Security switch activated. Find both switches and all three fragments.');
+      this.scene.refreshMission();this.announce(this.scene.fortress?'Security switch activated. Activate all three and rescue Keeper.':'Security switch activated. Find both switches and all three fragments.');
       return true;
     }
     return false;

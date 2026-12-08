@@ -15,10 +15,10 @@ export class CityEnemy extends Enemy {
   private hurtUntil = 0;
   private label: Phaser.GameObjects.Text;
   private awakened=false;
-  constructor(scene: GameScene,x:number,y:number,readonly flying:boolean,readonly elite:boolean,readonly mutation: 'bat'|'mimic'|'enhanced-eye'|undefined=undefined) {
+  constructor(scene: GameScene,x:number,y:number,readonly flying:boolean,readonly elite:boolean,readonly mutation: 'bat'|'mimic'|'enhanced-eye'|'fortress-guard'|'fortress-eye'|undefined=undefined) {
     super(scene,x,y,flying?'eye-custom':'goblin-custom',0);
-    this.homeX=x; this.homeY=y; this.maxHp=mutation==='mimic'?180:mutation==='enhanced-eye'?160:mutation==='bat'?120:elite?180:flying?100:120; this.hp=this.maxHp;
-    this.points=elite?150:100; this.speed=mutation==='bat'?115:mutation==='enhanced-eye'?82:mutation==='mimic'?96:flying?65:76;
+    this.homeX=x; this.homeY=y; this.maxHp=mutation==='fortress-guard'?240:mutation==='fortress-eye'?220:mutation==='mimic'?180:mutation==='enhanced-eye'?160:mutation==='bat'?120:elite?180:flying?100:120; this.hp=this.maxHp;
+    this.points=elite?150:100; this.speed=mutation==='fortress-guard'?100:mutation==='fortress-eye'?95:mutation==='bat'?115:mutation==='enhanced-eye'?82:mutation==='mimic'?96:flying?65:76;
     scene.groups.enemies.add(this);
     this.body.setSize(flying?27:24,flying?27:34);
     this.body.setOffset(flying?35:36,flying?22:18);
@@ -30,7 +30,9 @@ export class CityEnemy extends Enemy {
   }
   private restoreTint():void {
     this.clearTint();
-    if(this.mutation==='bat')this.setTint(0x9b9dff);
+    if(this.mutation==='fortress-guard')this.setTint(0xc193ff);
+    else if(this.mutation==='fortress-eye')this.setTint(0xff8fba);
+    else if(this.mutation==='bat')this.setTint(0x9b9dff);
     else if(this.mutation==='mimic')this.setTint(0x72d9bd);
     else if(this.mutation==='enhanced-eye'||this.elite)this.setTint(0xd1a8ff);
   }
@@ -44,7 +46,7 @@ export class CityEnemy extends Enemy {
   }
   protected tick(time:number,_delta:number):void {
     const scene=this.scene as GameScene;
-    this.label.setPosition(this.x,this.y-40).setText((this.mutation==='bat'?'MUTANT BAT ':this.mutation==='mimic'?'MIMIC ':this.mutation==='enhanced-eye'?'ENHANCED EYE ':this.elite?'◆ ELITE ':'')+this.hp+'/'+this.maxHp);
+    this.label.setPosition(this.x,this.y-40).setText((this.mutation==='fortress-guard'?'ELITE GUARD ':this.mutation==='fortress-eye'?'ELITE EYE ':this.mutation==='bat'?'MUTANT BAT ':this.mutation==='mimic'?'MIMIC ':this.mutation==='enhanced-eye'?'ENHANCED EYE ':this.elite?'◆ ELITE ':'')+this.hp+'/'+this.maxHp);
     const p=scene.player;
     if(!p||!scene.mission?.timerRunning){this.setVelocity(0,0);return;}
     if(time<this.hurtUntil)return;
@@ -58,7 +60,7 @@ export class CityEnemy extends Enemy {
       this.setVelocity(0,0);
       if(time<this.attackAt)return;
       this.attackAt=0;this.recoverUntil=time+330;this.anims.stop();this.setFrame(5);this.restoreTint();
-      if(this.flying){scene.city?.enemyShot(this.x,this.body.center.y,this.dir);if(this.mutation==='enhanced-eye')scene.city?.enemyShot(this.x,this.body.center.y+18,this.dir);}
+      if(this.flying){scene.city?.enemyShot(this.x,this.body.center.y,this.dir);if(this.mutation==='enhanced-eye'||this.mutation==='fortress-eye')scene.city?.enemyShot(this.x,this.body.center.y+18,this.dir);}
       else if(Math.abs(dx)<54&&Math.abs(dy)<38&&dx*this.dir>=0)scene.damagePlayer(this.x);
       return;
     }

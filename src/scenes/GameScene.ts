@@ -13,6 +13,7 @@ import type { Enemy } from '@/entities/Enemy';
 import { CityEnemy } from '@/entities/enemies/CityEnemy';
 import { CityStage } from '@/systems/CityStage';
 import { LabStage } from '@/systems/LabStage';
+import { FortressStage } from '@/systems/FortressStage';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
@@ -56,6 +57,7 @@ export class GameScene extends Phaser.Scene {
   mission?: MissionSystem;
   city?: CityStage;
   lab?: LabStage;
+  fortress?: FortressStage;
   private meleeTargets = new Set<Enemy>();
   private lastMissionSecond = -1;
   private lastGravityReady = false;
@@ -85,7 +87,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.platformPrev.clear();
     this.captives=[];
-    this.city=undefined;this.lab=undefined;this.meleeTargets.clear();
+    this.city=undefined;this.lab=undefined;this.fortress=undefined;this.meleeTargets.clear();
     this.mission=def.mission?new MissionSystem(def.mission):undefined;
     this.lastMissionSecond=-1;this.lastGravityReady=false;this.lastGoalNotice=-10000;this.goalLabel=undefined;
     gameState.startLevel(def.id);
@@ -111,11 +113,13 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.level = new LevelManager(this, def);
-    if((def.id==='1-2'||def.id==='1-3')&&this.mission)this.city=new CityStage(this);
-    if(def.id==='1-3'&&this.mission)this.lab=new LabStage(this);
+    if((def.id==='1-2'||def.id==='1-3'||def.id==='1-4')&&this.mission)this.city=new CityStage(this);
+    if((def.id==='1-3'||def.id==='1-4')&&this.mission)this.lab=new LabStage(this);
+    if(def.id==='1-4'&&this.mission)this.fortress=new FortressStage(this);
     this.level.build();
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
+    if(this.fortress)this.player.gravityUnlocked=true;
     if(this.mission && this.level.goal) {
       this.goalLabel=this.add.text(this.level.goal.x,this.level.goal.y-60,'',{fontFamily:GAME.FONT,fontSize:'14px',color:'#ffd166',backgroundColor:'#0b1220',padding:{x:6,y:4}}).setOrigin(0.5).setDepth(DEPTH.items+2);
       this.refreshMission();
@@ -157,7 +161,7 @@ export class GameScene extends Phaser.Scene {
     if(this.mission) {
       this.mission.tick(delta);
       if(this.mission.snapshot().remainingSeconds!==this.lastMissionSecond)this.refreshMission();
-      if(this.mission.expired){bus.emit('toast',{text:this.lab?'The reactor collapsed! Retry the laboratory.':'Time is up! Retry the rescue mission.'});this.killPlayer();return;}
+      if(this.mission.expired){bus.emit('toast',{text:this.fortress?'The Gravity Core activated! Retry the fortress.':this.lab?'The reactor collapsed! Retry the laboratory.':'Time is up! Retry the rescue mission.'});this.killPlayer();return;}
       this.updateRescue();
     }
     const flip=input.consumeGravity();
@@ -167,6 +171,8 @@ export class GameScene extends Phaser.Scene {
     this.updateMelee(time);
     const blast=input.consumeBlast();
     this.city?.update(time,delta,blast);
+    if(this.finished||this.dying)return;
+    this.fortress?.update(delta);
     if(this.lab && this.player.gravityUnlocked) {
       const ready=this.player.canFlipGravity(time);
       if(ready!==this.lastGravityReady)this.refreshMission();
@@ -243,7 +249,8 @@ export class GameScene extends Phaser.Scene {
     if(!this.mission)return;
     const s=this.mission.snapshot();this.lastMissionSecond=s.remainingSeconds;
     if(this.lab){s.gravityDirection=this.player?.gravitySign??1;s.gravityReady=this.player?.canFlipGravity(this.time.now)??false;this.lastGravityReady=s.gravityReady;}
-    this.goalLabel?.setText(s.canExit?'EXIT OPEN':this.lab?'LOCKED • FRAGMENTS '+(s.fragments??0)+'/3 • SWITCHES '+(s.switches??0)+'/2':'LOCKED '+s.rescued+'/'+s.required+(this.city?' • CRYSTAL '+(s.fragments??0)+'/1':'')).setColor(s.canExit?'#8df7d0':'#ffd166');
+    this.fortress?.snapshot(s);
+    this.goalLabel?.setText(s.canExit?'EXIT OPEN':this.fortress?'LOCKED • DEFEAT TITAN AND NEUTRALIZE CORE':this.lab?'LOCKED • FRAGMENTS '+(s.fragments??0)+'/3 • SWITCHES '+(s.switches??0)+'/2':'LOCKED '+s.rescued+'/'+s.required+(this.city?' • CRYSTAL '+(s.fragments??0)+'/1':'')).setColor(s.canExit?'#8df7d0':'#ffd166');
     if(this.level.goal){if(s.canExit)this.level.goal.clearTint();else this.level.goal.setTint(0xb5a096);}
     bus.emit('mission:changed',s);
   }
@@ -252,11 +259,12 @@ export class GameScene extends Phaser.Scene {
     const near=this.captives.filter(c=>c.active&&c.near(this.player.x,this.player.y)).sort((a,b)=>Math.hypot(a.x-this.player.x,a.y-this.player.y)-Math.hypot(b.x-this.player.x,b.y-this.player.y))[0];
     for(const c of this.captives)if(c.active)c.highlight(c===near);
     if(!input.consumeInteract())return;
-    if(this.lab?.interact()||this.city?.interact())return;
+    if(this.lab?.interact()||this.fortress?.interact()||this.city?.interact())return;
+    if(near&&this.fortress&&!this.mission.allSwitches){bus.emit('toast',{text:'Keeper: Activate all three security switches to unlock my cage!'});return;}
     if(!near||!this.mission.rescue(near.rescueId))return;
     near.release();this.player.rescuePose(this.time.now);gameState.addScore(100);sfx.play('rescue');
     this.burst(near.x,near.y-15,0x7ef2d0,12);this.refreshMission();
-    bus.emit('toast',{text:near.npcName==='Keeper'?'Keeper: These creatures follow someone’s orders. Come to my workshop!':near.npcName+' is safe! +100 points'+(this.mission.canExit()?' — exit open!':'')});
+    bus.emit('toast',{text:near.npcName==='Keeper'&&this.fortress?'Keeper: The arena is open! Stop Vortex and destroy the Gravity Core.':near.npcName==='Keeper'?'Keeper: These creatures follow someone’s orders. Come to my workshop!':near.npcName+' is safe! +100 points'+(this.mission.canExit()?' — exit open!':'')});
   }
   private handleCoin(coin: Coin): void {
     if (this.finished || this.dying || !coin.collect()) return;
@@ -269,8 +277,9 @@ export class GameScene extends Phaser.Scene {
     // Always consume the edge so a press cannot carry into another chapter.
     const pressed = input.consumeMelee();
     if (this.levelDef.id !== '1-1' && !(this.city&&this.mission?.hasWeapon('guardian-blade'))) return;
-    if (pressed && this.player.beginMelee(time)) {this.meleeTargets.clear();sfx.play('slash');}
+    if (pressed && this.player.beginMelee(time)) {this.meleeTargets.clear();this.fortress?.beginMelee();sfx.play('slash');}
     if (!this.player.isMeleeActive(time)) return;
+    this.fortress?.melee();
     for (const child of this.groups.enemies.getChildren()) {
       const enemy = child as Enemy;
       this.tryMeleeHit(enemy, time);
@@ -290,7 +299,7 @@ export class GameScene extends Phaser.Scene {
     if(this.finished||this.dying||!enemy.alive)return;
     const defeated=enemy instanceof CityEnemy?enemy.damage(amount,time):(enemy.kill(),true);
     this.burst(enemy.x,enemy.y,0x7eefff,defeated?10:4);
-    if(defeated){gameState.addScore(enemy.points);if(enemy instanceof CityEnemy&&enemy.elite)this.city?.eliteDefeated(enemy.x,enemy.y);}
+    if(defeated){gameState.addScore(enemy.points);if(this.levelDef.id==='1-2'&&enemy instanceof CityEnemy&&enemy.elite)this.city?.eliteDefeated(enemy.x,enemy.y);}
     this.cameras.main.shake(65,0.0035);
   }
   damagePlayer(fromX:number):void {
@@ -355,7 +364,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     if(this.mission&&!this.mission.canExit()){
-      if(this.time.now-this.lastGoalNotice>1800){this.lastGoalNotice=this.time.now;const s=this.mission.snapshot();bus.emit('toast',{text:this.lab?'Exit locked — collect all three fragments and activate both switches.':'Exit locked — complete all objectives ('+s.rescued+'/'+s.required+' rescued'+(this.city?', gravity crystal required':'')+').'});}
+      if(this.time.now-this.lastGoalNotice>1800){this.lastGoalNotice=this.time.now;const s=this.mission.snapshot();bus.emit('toast',{text:this.fortress?'Exit locked — rescue Keeper, defeat the Titan and neutralize the Gravity Core.':this.lab?'Exit locked — collect all three fragments and activate both switches.':'Exit locked — complete all objectives ('+s.rescued+'/'+s.required+' rescued'+(this.city?', gravity crystal required':'')+').'});}
       return;
     }
     this.finished = true;
