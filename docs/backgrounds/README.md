@@ -1,11 +1,16 @@
 # Approved static chapter backgrounds (raster artwork)
-**Installation status:** PENDING_BINARY_UPLOAD — JPG artwork has been prepared separately; old SVGs are superseded and are retained only until the raster files can be installed. Do not load SVGs in the campaign. The art package installs the four JPGs, removes the four obsolete SVGs, and copies the JPGs byte-for-byte into public/assets/backgrounds/.
+**Status: 4/4 PNGs committed in docs and synchronized byte-for-byte to public/assets/backgrounds/.** Old SVGs have been removed. The original PNG headers were checked: all four are RGB 1672×941 (~16:9), not 960×540 JPG. The game viewport remains 960×540; cover-fit at runtime. No extra asset package or installation step is required for the background files.
 
-| Chapter | Approved filename | Scene |
-|---|---|---|
-| 1-1 | `level-1-meadow.jpg` | colorful meadow village under siege, sunset, smoke and distant fortress |
-| 1-2 | `level-2-city.jpg` | burning ruined city, destroyed gate, orange fire and smoke |
-| 1-3 | `level-3-laboratory.jpg` | cyan/violet underground gravity reactor, crystals, dangerous machinery |
-| 1-4 | `level-4-fortress.jpg` | enormous floating fortress, red energy vortex, purple lightning |
+| Chapter | Actual committed source | Runtime filename | Scene |
+|---|---|---|---|
+| 1-1 | [lvl1.png](lvl1.png) | assets/backgrounds/lvl1.png | meadow village under siege |
+| 1-2 | [lvl2.png](lvl2.png) | assets/backgrounds/lvl2.png | burning ruined city |
+| 1-3 | [lvl3.png](lvl3.png) | assets/backgrounds/lvl3.png | underground gravity reactor |
+| 1-4 | [lvl4.png](lvl4.png) | assets/backgrounds/lvl4.png | floating fortress |
 
-The generated 2D game backgrounds are resized/cropped to exactly 960×540 (16:9), high-quality JPG. One image per chapter; no separate workshop or boss image. Images contain no live entities or collision geometry. Decorative flames, lasers, cages and rocks in the background do not cause damage. The level's separate foreground collision and sprites determine gameplay. Use one local, fixed-screen image behind the world with scrollFactor(0), depth DEPTH.background. Load using this.load.image; do not draw the background using code or fetch it at runtime. A subtle dark overlay is permitted if needed for foreground readability. Keep the docs source and runtime copies byte-identical. Credit AI-assisted original raster backgrounds in README.
+![Level 1](lvl1.png)
+![Level 2](lvl2.png)
+![Level 3](lvl3.png)
+![Level 4](lvl4.png)
+
+One fixed image per chapter; workshop and boss arena are foreground changes, not additional backgrounds. Decorative hazards in the image do not collide. Use Phaser this.load.image with Vite base-relative URLs. Center a single image at GAME.WIDTH/2, GAME.HEIGHT/2 with scrollFactor(0), depth DEPTH.background; scale = max(GAME.WIDTH / image.width, GAME.HEIGHT / image.height). Use a subtle dark overlay if necessary. Never stretch to the entire world or generate replacement backgrounds with code. Keep source and runtime copies byte-identical; credit AI-assisted original raster art in README. Runtime files are present but scene integration/playtesting remains pending.
