@@ -31,7 +31,7 @@ export interface SpawnSpec {
  */
 export interface MissionDef {
   timerSeconds: number;
-  timerStart: 'level-start' | 'city-entry' | 'reactor';
+  timerStart: 'level-start' | 'city-entry' | 'reactor' | 'fortress';
   switchIds?: string[];
   requiredWeaponIds?: string[];
   fragmentIds?: string[];
@@ -52,6 +52,13 @@ export interface MissionSnapshot {
   gravityUnlocked?: boolean;
   gravityDirection?: 1 | -1;
   gravityReady?: boolean;
+  bossStarted?: boolean;
+  bossDefeated?: boolean;
+  coreNeutralized?: boolean;
+  bossHp?: number;
+  bossMaxHp?: number;
+  bossPhase?: number;
+  bossStatus?: string;
 }
 export interface LevelDef {
   id: string;
