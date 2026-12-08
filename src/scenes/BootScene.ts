@@ -6,7 +6,14 @@ import { registerAnimations } from '@/core/animations';
 import { audio } from '@/core/audio';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
-import { BG_KEYS, BG_PATHS, CHARACTER_MANIFEST, PROP_MANIFEST } from '@/content/assetManifest';
+import {
+  ANIM_KEYS,
+  ATLAS_KEYS,
+  BG_KEYS,
+  BG_PATHS,
+  CHARACTER_MANIFEST,
+  PROP_MANIFEST,
+} from '@/content/assetManifest';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 
@@ -91,18 +98,20 @@ export class TitleScene extends Phaser.Scene {
       .setShadow(0, 6, '#00000055', 12);
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(centerX, 214, 'Rise of the Last Guardian', {
         fontFamily: GAME.FONT,
-        fontSize: '20px',
+        fontSize: '22px',
         color: '#eaf3ff',
       })
       .setOrigin(0.5);
 
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
-    hero.play('player-run');
+    const hero = this.textures.exists(ATLAS_KEYS.hero)
+      ? this.add.sprite(centerX, 300, ATLAS_KEYS.hero, 'run-0').setScale(2.2)
+      : this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
+    hero.play(this.anims.exists(ANIM_KEYS.hero.run) ? ANIM_KEYS.hero.run : 'player-run');
     this.tweens.add({
       targets: hero,
-      y: 284,
+      y: 286,
       duration: 420,
       yoyo: true,
       repeat: -1,
@@ -122,17 +131,17 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A/D move  ·  SPACE jump  ·  E rescue/switch  ·  J blade  ·  K blast  ·  G gravity  ·  H hint  ·  M mute',
         {
           fontFamily: GAME.MONO,
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#dbe7ff',
         },
       )
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 28, 'Rise of the Last Guardian   ·   R resets saved progress', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',

@@ -3,6 +3,7 @@ import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackgroundLayer } from '@/core/BackgroundLayer';
+import { CampaignFx } from '@/core/fx';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
@@ -113,6 +114,7 @@ export class GameScene extends Phaser.Scene {
 
     const theme = resolveTheme(def.theme);
     createBackgroundLayer(this, def, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    new CampaignFx(this);
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { audio } from '@/core/audio';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
 
@@ -33,15 +34,27 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    new Button(this, GAME.WIDTH / 2, 232, 'Resume', {
+    new Button(this, GAME.WIDTH / 2, 212, 'Resume', {
       primary: true,
       onClick: () => this.resume(),
     });
-    new Button(this, GAME.WIDTH / 2, 292, 'Restart level', { onClick: () => this.restart() });
-    new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
+    new Button(this, GAME.WIDTH / 2, 268, 'Restart level', { onClick: () => this.restart() });
+    const muteBtn = new Button(
+      this,
+      GAME.WIDTH / 2,
+      324,
+      audio.isMuted() ? 'Audio: Muted (M)' : 'Audio: On (M)',
+      {
+        onClick: () => {
+          const muted = audio.toggleMute();
+          muteBtn.setLabel(muted ? 'Audio: Muted (M)' : 'Audio: On (M)');
+        },
+      },
+    );
+    new Button(this, GAME.WIDTH / 2, 380, 'Quit to level select', { onClick: () => this.quit() });
 
     this.add
-      .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
+      .text(GAME.WIDTH / 2, 438, 'ESC / P  resume      R  restart      M  mute      Q  quit', {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#c9d6e8',

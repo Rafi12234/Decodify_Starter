@@ -18,6 +18,7 @@ export class ResultScene extends Phaser.Scene {
   create(data: RunResult): void {
     this.result = data;
     const complete = data.outcome === 'complete';
+    const isEnding = complete && Boolean(data.ending);
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
     const best = save.bestFor(data.levelId);
@@ -28,23 +29,35 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
-        fontFamily: GAME.FONT,
-        fontSize: '54px',
-        fontStyle: 'bold',
-        color: complete ? '#b7f0c8' : '#ffb4b4',
-        stroke: '#0b1220',
-        strokeThickness: 8,
-      })
+      .text(
+        GAME.WIDTH / 2,
+        106,
+        isEnding ? 'VICTORY — MEADOW WORLD SAVED' : complete ? 'LEVEL COMPLETE' : 'GAME OVER',
+        {
+          fontFamily: GAME.FONT,
+          fontSize: isEnding ? '42px' : '54px',
+          fontStyle: 'bold',
+          color: complete ? '#b7f0c8' : '#ffb4b4',
+          stroke: '#0b1220',
+          strokeThickness: 8,
+        },
+      )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
-        fontFamily: GAME.FONT,
-        fontSize: '20px',
-        color: '#eaf3ff',
-      })
+      .text(
+        GAME.WIDTH / 2,
+        162,
+        isEnding
+          ? 'The world remembers its Last Guardian.'
+          : (level?.name ?? data.levelId),
+        {
+          fontFamily: GAME.FONT,
+          fontSize: '20px',
+          color: isEnding ? '#ffd166' : '#eaf3ff',
+        },
+      )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
