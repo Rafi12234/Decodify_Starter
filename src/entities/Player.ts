@@ -220,8 +220,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Keep per-body gravity offset synced with live TUNING.gravity.
     this.body.setGravityY(computeGravityOffsetY(this.gravityDir, TUNING.gravity));
 
-    // Terminal velocity is enforced here so the tuning panel can change it.
-    this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
+    // Allow full upward spring launch speed while still capping fall speed in the gravity direction.
+    const maxVy = Math.max(TUNING.maxFall, TUNING.springVelocity + 120);
+    this.body.setMaxVelocity(TUNING.maxRun * 2.2, maxVy);
+    if (this.gravityDir > 0 && this.body.velocity.y > TUNING.maxFall) {
+      this.body.setVelocityY(TUNING.maxFall);
+    } else if (this.gravityDir < 0 && this.body.velocity.y < -TUNING.maxFall) {
+      this.body.setVelocityY(-TUNING.maxFall);
+    }
 
     // --- gravity flip input ---------------------------------------------
     if (input.consumeGravity()) {
@@ -331,7 +337,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   springBounce(): void {
     this.body.setVelocityY(computeJumpVelocity(this.gravityDir, TUNING.springVelocity));
-    this.jumpCutDone = false;
+    // Never cut a spring launch if the player isn't holding jump when bouncing.
+    this.jumpCutDone = true;
   }
 
   /** Take a hit. Returns false when still invulnerable (nothing happened). */

@@ -247,9 +247,13 @@ export class CombatSystem {
   }
 
   destroy(): void {
-    this.slashFx?.destroy();
-    this.meleeZone.destroy();
-    this.projectiles.clear(true, true);
+    if (this.slashFx?.active) this.slashFx.destroy();
+    this.slashFx = undefined;
+    if (this.meleeZone?.active) this.meleeZone.destroy();
+    // Guard against Phaser already tearing down group children during scene shutdown.
+    if (this.projectiles && (this.projectiles as { children?: unknown }).children) {
+      this.projectiles.clear(true, true);
+    }
     this.controller.reset();
   }
 }

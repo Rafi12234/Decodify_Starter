@@ -38,7 +38,7 @@ export const TUNING = {
   /** Upward speed after stomping an enemy, px/s. */
   stompBounce: 430,
   /** Upward speed from a spring, px/s. */
-  springVelocity: 1000,
+  springVelocity: 1080,
 
   /** Invulnerability window after taking a hit, ms. */
   invulnMs: 1200,

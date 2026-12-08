@@ -81,6 +81,12 @@ export class GroundEnemy extends Enemy {
           defeat: anims.defeated,
         },
       });
+      // Lift sprite so the normalized 64x64 physics body bottom sits cleanly on the tile floor
+      // instead of overlapping into the solid tile below and getting pushed underground.
+      const tileFloorY = y + 16;
+      const bodyBottomOffset = (manifest.body.offsetY + manifest.body.height) * this.scaleY;
+      this.setY(tileFloorY - 1 - bodyBottomOffset + this.displayHeight * this.originY);
+      this.body.reset(this.x, this.y);
     }
   }
 
