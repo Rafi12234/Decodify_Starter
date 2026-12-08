@@ -99,7 +99,7 @@ export class HudScene extends Phaser.Scene {
     this.missionText=undefined;
     if(level?.mission){
       this.missionText=this.add.text(GAME.WIDTH/2,55,'',{fontFamily:GAME.MONO,fontSize:'16px',color:'#fff4ba',backgroundColor:'#0b1220e8',padding:{x:12,y:6}}).setOrigin(0.5,0).setDepth(DEPTH.hud);
-      this.refreshMission({remainingSeconds:level.mission.timerSeconds,rescued:0,required:level.mission.rescueIds.length,canExit:false});
+      this.refreshMission({remainingSeconds:level.mission.timerSeconds,rescued:0,required:level.mission.rescueIds.length,canExit:false,...(this.levelId==='1-2'?{timerRunning:false,weapons:0,energy:0,fragments:0,fragmentsRequired:1}:{})});
     }
     this.refreshStats();
 
@@ -116,7 +116,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
-      this.touch = new TouchControls(this,Boolean(level?.mission));
+      this.touch = new TouchControls(this,Boolean(level?.mission),this.levelId==='1-2');
       this.toast.setY(GAME.HEIGHT - 165);
     }
 
@@ -139,6 +139,9 @@ export class HudScene extends Phaser.Scene {
 
   private refreshMission(s:import('@/types').MissionSnapshot):void {
     const minutes=Math.floor(s.remainingSeconds/60),seconds=String(s.remainingSeconds%60).padStart(2,'0');
+    if(this.levelId==='1-2'){
+      this.missionText?.setText(s.timerRunning?'RESCUED '+s.rescued+'/'+s.required+'  •  '+minutes+':'+seconds+'  •  ENERGY '+(s.energy??0)+'  •  CRYSTAL '+(s.fragments??0)+'/1  •  J / K':'WORKSHOP  •  EQUIP '+(s.weapons??0)+'/2  •  E: COLLECT  •  TIMER NOT STARTED').setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');return;
+    }
     this.missionText?.setText('RESCUED '+s.rescued+'/'+s.required+'   •   '+minutes+':'+seconds+'   •   '+(s.canExit?'EXIT OPEN':'FIND CAPTIVES')+(this.levelId==='1-1'?'   •   J: ATTACK':'')).setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');
   }
   private showToast(text: string): void {

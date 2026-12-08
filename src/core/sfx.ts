@@ -1,10 +1,11 @@
 /** Original, lightweight synthesized game cues. Audio never gates gameplay. */
-type Cue = 'jump' | 'coin' | 'rescue' | 'stomp' | 'slash' | 'hurt' | 'spring' | 'complete';
+type Cue = 'jump' | 'coin' | 'rescue' | 'stomp' | 'slash' | 'blast' | 'hurt' | 'spring' | 'complete';
 const CUES: Record<Cue, {from:number;to:number;duration:number;wave:OscillatorType;gain:number}> = {
   jump: {from:280,to:520,duration:0.10,wave:'sine',gain:0.055},
   coin: {from:720,to:1200,duration:0.12,wave:'triangle',gain:0.07},
   rescue: {from:420,to:880,duration:0.28,wave:'triangle',gain:0.08},
   stomp: {from:180,to:70,duration:0.12,wave:'triangle',gain:0.08},
+  blast: {from:950,to:240,duration:0.16,wave:'triangle',gain:0.06},
   slash: {from:640,to:160,duration:0.14,wave:'triangle',gain:0.065},
   hurt: {from:160,to:60,duration:0.20,wave:'triangle',gain:0.065},
   spring: {from:240,to:680,duration:0.18,wave:'sine',gain:0.065},

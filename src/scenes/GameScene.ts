@@ -10,6 +10,8 @@ import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
+import { CityEnemy } from '@/entities/enemies/CityEnemy';
+import { CityStage } from '@/systems/CityStage';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
@@ -51,6 +53,8 @@ export class GameScene extends Phaser.Scene {
   levelDef!: LevelDef;
   captives: Captive[] = [];
   mission?: MissionSystem;
+  city?: CityStage;
+  private meleeTargets = new Set<Enemy>();
   private lastMissionSecond = -1;
   private goalLabel?: Phaser.GameObjects.Text;
   private lastGoalNotice = -10000;
@@ -78,6 +82,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.platformPrev.clear();
     this.captives=[];
+    this.city=undefined;this.meleeTargets.clear();
     this.mission=def.mission?new MissionSystem(def.mission):undefined;
     this.lastMissionSecond=-1;this.lastGoalNotice=-10000;this.goalLabel=undefined;
     gameState.startLevel(def.id);
@@ -86,8 +91,9 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.gravity.y = TUNING.gravity;
 
     const theme = resolveTheme(def.theme);
-    if(def.id==='1-1' && this.textures.exists('campaign-bg-1')) {
-      const bg=this.add.image(GAME.WIDTH/2,GAME.HEIGHT/2,'campaign-bg-1');
+    const bgKey=def.id==='1-2'?'campaign-bg-2':'campaign-bg-1';
+    if((def.id==='1-1'||def.id==='1-2') && this.textures.exists(bgKey)) {
+      const bg=this.add.image(GAME.WIDTH/2,GAME.HEIGHT/2,bgKey);
       bg.setScale(Math.max(GAME.WIDTH/bg.width,GAME.HEIGHT/bg.height)).setScrollFactor(0).setDepth(DEPTH.background);
       this.add.rectangle(0,0,GAME.WIDTH,GAME.HEIGHT,0x0b1220,0.16).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.background+1);
     } else createBackground(this,theme,(def.map[0]?.length??0)*GAME.TILE_SIZE);
@@ -102,6 +108,7 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.level = new LevelManager(this, def);
+    if(def.id==='1-2'&&this.mission)this.city=new CityStage(this);
     this.level.build();
     if(this.mission && this.level.goal) {
       this.goalLabel=this.add.text(this.level.goal.x,this.level.goal.y-60,'',{fontFamily:GAME.FONT,fontSize:'14px',color:'#ffd166',backgroundColor:'#0b1220',padding:{x:6,y:4}}).setOrigin(0.5).setDepth(DEPTH.items+2);
@@ -152,6 +159,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.player.update(time, delta);
     this.updateMelee(time);
+    const blast=input.consumeBlast();
+    this.city?.update(time,delta,blast);
     this.carryRiders();
 
     if (this.player.y > this.level.heightPx + 120 || this.player.x < -80 || this.player.x > this.level.widthPx + 80) this.killPlayer();
@@ -220,7 +229,7 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------- interaction */
 
-  private refreshMission():void {
+  refreshMission():void {
     if(!this.mission)return;
     const s=this.mission.snapshot();this.lastMissionSecond=s.remainingSeconds;
     this.goalLabel?.setText(s.canExit?'EXIT OPEN':'LOCKED '+s.rescued+'/'+s.required).setColor(s.canExit?'#8df7d0':'#ffd166');
@@ -231,7 +240,9 @@ export class GameScene extends Phaser.Scene {
     if(!this.mission)return;
     const near=this.captives.filter(c=>c.active&&c.near(this.player.x,this.player.y)).sort((a,b)=>Math.hypot(a.x-this.player.x,a.y-this.player.y)-Math.hypot(b.x-this.player.x,b.y-this.player.y))[0];
     for(const c of this.captives)if(c.active)c.highlight(c===near);
-    if(!input.consumeInteract()||!near||!this.mission.rescue(near.rescueId))return;
+    if(!input.consumeInteract())return;
+    if(this.city?.interact())return;
+    if(!near||!this.mission.rescue(near.rescueId))return;
     near.release();this.player.rescuePose(this.time.now);gameState.addScore(100);sfx.play('rescue');
     this.burst(near.x,near.y-15,0x7ef2d0,12);this.refreshMission();
     bus.emit('toast',{text:near.npcName==='Keeper'?'Keeper: These creatures follow someone’s orders. Come to my workshop!':near.npcName+' is safe! +100 points'+(this.mission.canExit()?' — exit open!':'')});
@@ -246,8 +257,8 @@ export class GameScene extends Phaser.Scene {
   private updateMelee(time: number): void {
     // Always consume the edge so a press cannot carry into another chapter.
     const pressed = input.consumeMelee();
-    if (this.levelDef.id !== '1-1') return;
-    if (pressed && this.player.beginMelee(time)) sfx.play('slash');
+    if (this.levelDef.id !== '1-1' && !(this.city&&this.mission?.hasWeapon('guardian-blade'))) return;
+    if (pressed && this.player.beginMelee(time)) {this.meleeTargets.clear();sfx.play('slash');}
     if (!this.player.isMeleeActive(time)) return;
     for (const child of this.groups.enemies.getChildren()) {
       const enemy = child as Enemy;
@@ -256,38 +267,43 @@ export class GameScene extends Phaser.Scene {
   }
 
   private tryMeleeHit(enemy: Enemy, time: number): boolean {
-    if (this.levelDef.id !== '1-1' || !enemy.alive || !enemy.active || !enemy.body.enable ||
+    if ((this.levelDef.id !== '1-1'&&!this.city) || this.meleeTargets.has(enemy) || !enemy.alive || !enemy.active || !enemy.body.enable ||
         !this.player.isMeleeActive(time) ||
         !meleeHits(this.player.body, enemy.body, this.player.direction)) return false;
-    // kill() sets alive=false immediately, so overlapping and repeated frames cannot double-award.
-    enemy.kill();
-    gameState.addScore(enemy.points);
-    this.burst(enemy.x, enemy.y, 0x7eefff, 8);
-    this.cameras.main.shake(65, 0.0035);
+    this.meleeTargets.add(enemy);
+    this.hitEnemy(enemy,60,time);
     return true;
   }
 
+  hitEnemy(enemy:Enemy,amount:number,time:number):void{
+    if(this.finished||this.dying||!enemy.alive)return;
+    const defeated=enemy instanceof CityEnemy?enemy.damage(amount,time):(enemy.kill(),true);
+    this.burst(enemy.x,enemy.y,0x7eefff,defeated?10:4);
+    if(defeated){gameState.addScore(enemy.points);if(enemy instanceof CityEnemy&&enemy.elite)this.city?.eliteDefeated();}
+    this.cameras.main.shake(65,0.0035);
+  }
+  damagePlayer(fromX:number):void {
+    if(this.finished||this.dying||!this.player.hurt(fromX,this.time.now))return;
+    sfx.play('hurt');this.burst(this.player.x,this.player.y,0xff6b6b,5);
+    if(!gameState.loseLife())this.gameOver();
+  }
   private handleEnemy(enemy: Enemy): void {
     if (this.finished || this.dying || !enemy.alive) return;
-    if (this.tryMeleeHit(enemy, this.time.now)) return;
+    if (this.tryMeleeHit(enemy, this.time.now) || (this.player.isMeleeActive(this.time.now)&&this.meleeTargets.has(enemy))) return;
 
     const player = this.player;
     const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
 
     if (stomping) {
-      enemy.kill();
+      this.hitEnemy(enemy,60,this.time.now);
       sfx.play('stomp');
       player.bounce();
-      gameState.addScore(enemy.points);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
       return;
     }
 
-    if (!player.hurt(enemy.x, this.time.now)) return;
-    sfx.play('hurt');
-    this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    this.damagePlayer(enemy.x);
   }
 
   private handleSpring(spring: Spring): void {
@@ -326,7 +342,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     if(this.mission&&!this.mission.canExit()){
-      if(this.time.now-this.lastGoalNotice>1800){this.lastGoalNotice=this.time.now;const s=this.mission.snapshot();bus.emit('toast',{text:'Exit locked — rescue all civilians first ('+s.rescued+'/'+s.required+').'});}
+      if(this.time.now-this.lastGoalNotice>1800){this.lastGoalNotice=this.time.now;const s=this.mission.snapshot();bus.emit('toast',{text:'Exit locked — complete all objectives ('+s.rescued+'/'+s.required+' rescued'+(this.city?', gravity crystal required':'')+').'});}
       return;
     }
     this.finished = true;

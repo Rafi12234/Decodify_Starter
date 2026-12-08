@@ -139,9 +139,9 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     if (level.mission !== undefined) {
       const m = level.mission;
       if (!isRecord(m) || !isFiniteNumber(m.timerSeconds) || m.timerSeconds <= 0 ||
-          m.timerStart !== 'level-start' || !Array.isArray(m.rescueIds) ||
+          (m.timerStart !== 'level-start' && m.timerStart !== 'city-entry') || !Array.isArray(m.rescueIds) ||
           m.rescueIds.length === 0 || m.rescueIds.some(id => typeof id !== 'string' || !id.trim())) {
-        fail('mission needs positive timerSeconds, level-start timerStart and nonempty rescueIds');
+        fail('mission needs positive timerSeconds, supported timerStart and nonempty rescueIds');
       } else {
         const ids = new Set(m.rescueIds);
         if (ids.size !== m.rescueIds.length) fail('mission rescueIds must be unique');
@@ -154,6 +154,16 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
           if (typeof c.name !== 'string' || typeof c.texture !== 'string') fail('captive needs name and texture');
           if (!isFiniteNumber(c.x) || !isFiniteNumber(c.y) || c.x < 0 || c.y < 0 || c.x >= width || c.y >= height) fail('captive is outside the map');
           else if (kindForChar(level as LevelDef, rows[Math.floor(c.y)]?.[Math.floor(c.x)] ?? '.') === 'solid') fail('captive is inside solid tile');
+        }
+        if (m.timerStart === 'city-entry') {
+          for (const [key, type] of [['requiredWeaponIds','pickup.weapon'], ['fragmentIds','pickup.fragment']] as const) {
+            const expected = m[key];
+            if (!Array.isArray(expected) || expected.length === 0 || new Set(expected).size !== expected.length ||
+                expected.some(id => typeof id !== 'string' || objects.filter(o => o.type === type && o.id === id).length !== 1)) fail('invalid city mission ' + key);
+          }
+          if (!Array.isArray(m.requiredWeaponIds) || !m.requiredWeaponIds.includes('guardian-blade') || !m.requiredWeaponIds.includes('energy-blaster')) fail('city requires both workshop weapons');
+          if (objects.filter(o => o.type === 'gate.locked').length !== 1) fail('city requires one workshop gate');
+          if (objects.filter(o => o.type === 'enemy.goblin' && o.elite === true).length !== 1) fail('city requires one crystal elite');
         }
         if (goals.length !== 1) fail('mission level must have exactly one goal');
       }

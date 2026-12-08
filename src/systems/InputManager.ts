@@ -11,14 +11,15 @@ const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, 'KeyE', 'KeyJ']);
+const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, 'KeyE', 'KeyJ', 'KeyK']);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
   private interactQueued = false;
   private meleeQueued = false;
-  private touch = { left: false, right: false, jump: false, interact: false, down: false, melee: false };
+  private blastQueued = false;
+  private touch = { left: false, right: false, jump: false, interact: false, down: false, melee: false, blast: false };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -35,6 +36,7 @@ class InputManager {
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
       if (event.code === 'KeyE') this.interactQueued = true;
       if (event.code === 'KeyJ') this.meleeQueued = true;
+      if (event.code === 'KeyK') this.blastQueued = true;
     }
   };
 
@@ -47,7 +49,7 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = this.touch.interact = this.touch.down = this.touch.melee = false;
+    this.touch.left = this.touch.right = this.touch.jump = this.touch.interact = this.touch.down = this.touch.melee = this.touch.blast = false;
     this.clearTransient();
   };
 
@@ -90,18 +92,21 @@ class InputManager {
     return queued;
   }
 
+  consumeBlast(): boolean { const queued = this.blastQueued; this.blastQueued = false; return queued; }
+
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump' | 'interact' | 'down' | 'melee', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'interact' | 'down' | 'melee' | 'blast', down: boolean): void {
     const fresh = down && !this.touch[action];
     this.touch[action] = down;
     if (action === 'jump' && fresh) this.jumpQueued = true;
     if (action === 'interact' && fresh) this.interactQueued = true;
     if (action === 'melee' && fresh) this.meleeQueued = true;
+    if (action === 'blast' && fresh) this.blastQueued = true;
   }
 
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
-    this.jumpQueued = this.interactQueued = this.meleeQueued = false;
+    this.jumpQueued = this.interactQueued = this.meleeQueued = this.blastQueued = false;
   }
 
   destroy(): void {

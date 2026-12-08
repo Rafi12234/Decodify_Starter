@@ -150,6 +150,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return !this.dead && time < this.meleeUntil;
   }
 
+  blastPose(time: number): void {
+    if(this.dead||time<this.visualLockUntil)return;
+    this.play('guardian-blast',true);this.visualLockUntil=time+140;
+  }
+
   rescuePose(time: number): void {
     if (this.dead || this.spec.texture !== 'guardian' || time < this.visualLockUntil) return;
     this.play('guardian-rescue', true);

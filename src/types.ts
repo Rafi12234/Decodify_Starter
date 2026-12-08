@@ -31,7 +31,9 @@ export interface SpawnSpec {
  */
 export interface MissionDef {
   timerSeconds: number;
-  timerStart: 'level-start';
+  timerStart: 'level-start' | 'city-entry';
+  requiredWeaponIds?: string[];
+  fragmentIds?: string[];
   rescueIds: string[];
 }
 export interface MissionSnapshot {
@@ -39,6 +41,11 @@ export interface MissionSnapshot {
   rescued: number;
   required: number;
   canExit: boolean;
+  timerRunning?: boolean;
+  weapons?: number;
+  energy?: number;
+  fragments?: number;
+  fragmentsRequired?: number;
 }
 export interface LevelDef {
   id: string;

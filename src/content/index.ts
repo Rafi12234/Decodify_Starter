@@ -5,6 +5,7 @@ import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
 import { Mushroom } from '@/entities/enemies/Mushroom';
+import { CityEnemy } from '@/entities/enemies/CityEnemy';
 import { Captive } from '@/entities/Captive';
 
 /**
@@ -51,6 +52,14 @@ registerEntity('npc.keeper', (scene, spec) => {
 registerEntity('enemy.mushroom', (scene,spec)=>new Mushroom(scene,spec.x,spec.y,spec.variant===true));
 registerEntity('npc.captive', (scene,spec)=>new Captive(scene,spec.x,spec.y,String(spec.id),String(spec.name),String(spec.texture)));
 
+registerEntity('enemy.goblin',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,false,spec.elite===true));
+registerEntity('enemy.flying-eye',(scene,spec)=>new CityEnemy(scene,spec.x,spec.y,true,false));
+for (const type of ['pickup.weapon','pickup.energy','pickup.fragment','gate.locked','hazard.fire','hazard.debris','npc.workshop']) {
+  registerEntity(type,(scene,spec)=> {
+    if (!scene.city) throw new Error('City object outside city stage: '+type);
+    return scene.city.spawn(spec);
+  });
+}
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).
 // TODO(workshop): register your collectible here (challenge 6).
