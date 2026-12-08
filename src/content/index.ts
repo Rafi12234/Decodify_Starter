@@ -5,6 +5,7 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { LordVortex } from '@/entities/boss/LordVortex';
 import { ENEMY_CONFIGS } from '@/entities/enemies/enemyConfigs';
 import { FlyingEnemy } from '@/entities/enemies/FlyingEnemy';
 import { GroundEnemy } from '@/entities/enemies/GroundEnemy';
@@ -225,3 +226,18 @@ for (const config of Object.values(ENEMY_CONFIGS)) {
 function busEmitCrystalDropToast(scene: { events: Phaser.Events.EventEmitter }): void {
   scene.events.emit('crystal:dropped');
 }
+
+/* ----------------------------------------------------- campaign boss */
+
+registerEntity(ENTITY_TYPES.bossVortex, (scene, spec) => {
+  const tileSize = scene.level.tileSize;
+  const boss = new LordVortex(scene, spec.x, spec.y, {
+    hp: spec.hp !== undefined ? Number(spec.hp) : undefined,
+    arenaLeft: spec.arenaLeft !== undefined ? Number(spec.arenaLeft) * tileSize : undefined,
+    arenaRight: spec.arenaRight !== undefined ? Number(spec.arenaRight) * tileSize : undefined,
+    arenaTop: spec.arenaTop !== undefined ? Number(spec.arenaTop) * tileSize : undefined,
+    arenaBottom: spec.arenaBottom !== undefined ? Number(spec.arenaBottom) * tileSize : undefined,
+  });
+  scene.setBoss(boss);
+  return boss;
+});

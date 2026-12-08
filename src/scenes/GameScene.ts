@@ -9,6 +9,7 @@ import { createPlayer } from '@/content/player';
 import type { Captive } from '@/entities/Captive';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
+import type { LordVortex } from '@/entities/boss/LordVortex';
 import {
   CityTrigger,
   LockedGate,
@@ -69,6 +70,7 @@ export class GameScene extends Phaser.Scene {
   mission!: MissionSystem;
   abilities!: AbilityManager;
   combat!: CombatSystem;
+  boss?: LordVortex;
 
   private finished = false;
   private dying = false;
@@ -90,6 +92,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.levelDef = def;
+    this.boss = undefined;
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
@@ -171,6 +174,15 @@ export class GameScene extends Phaser.Scene {
       bus.emit('toast', { text: 'Gravity Crystal dropped! Collect it!' });
     });
 
+    if (gameState.chapterDeaths >= 2) {
+      bus.emit('hint:requested', {
+        chapter: this.mission.chapter,
+        objective: this.mission.objectiveText(),
+        lastFailure: gameState.lastFailureCause || undefined,
+        auto: true,
+      });
+    }
+
     this.bindKeys();
 
     this.events.once('shutdown', () => {
@@ -217,6 +229,9 @@ export class GameScene extends Phaser.Scene {
 
     // Interact prompts & E action
     this.updateInteractables(time);
+
+    // Boss state machine tick (Chapter 4)
+    this.boss?.tick(delta);
 
     // Hint request
     if (input.consumeHint()) {
@@ -324,6 +339,45 @@ export class GameScene extends Phaser.Scene {
         this.completeLevel();
       });
     }
+
+    if (this.boss) {
+      const boss = this.boss;
+      this.physics.add.overlap(this.combat.meleeZone, boss, () => {
+        if (this.combat.applyMeleeHit(boss, this.time.now)) {
+          this.burst(boss.x, boss.y, 0x38bdf8, 10);
+        }
+      });
+      this.physics.add.overlap(this.combat.projectiles, boss, (boltObj) => {
+        const bolt = boltObj as BlasterProjectile;
+        if (this.combat.applyProjectileHit(bolt, boss, this.time.now)) {
+          this.burst(boss.x, boss.y, 0x38bdf8, 10);
+        }
+      });
+      this.physics.add.overlap(this.player, boss, () => {
+        if (!boss.isAlive) return;
+        if (!this.player.hurt(boss.x, this.time.now)) return;
+        this.burst(this.player.x, this.player.y, 0xff6b6b, 6);
+        const alive = gameState.loseLife('boss');
+        bus.emit('player:damaged', {
+          x: this.player.x,
+          y: this.player.y,
+          lives: gameState.lives,
+          cause: 'boss',
+        });
+        if (!alive) this.gameOver();
+      });
+    }
+  }
+
+  /** Register the Chapter 4 boss instance spawned by the entity registry. */
+  setBoss(boss: LordVortex): void {
+    this.boss = boss;
+    boss.onDefeated = () => {
+      gameState.addScore(boss.points);
+      this.mission.markBossDefeated();
+      bus.emit('mission:updated', this.mission.snapshot());
+      bus.emit('toast', { text: 'Lord Vortex defeated! Neutralize the Gravity Core!' });
+    };
   }
 
   private bindKeys(): void {
@@ -568,7 +622,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
-    const alive = gameState.loseLife();
+    const alive = gameState.loseLife(cause);
     bus.emit('player:damaged', {
       x: this.player.x,
       y: this.player.y,
@@ -604,6 +658,7 @@ export class GameScene extends Phaser.Scene {
 
     this.finished = true;
     this.mission.markCompleted();
+    gameState.commitChapterComplete();
 
     const timeBonus = this.mission.claimTimeBonus();
     if (timeBonus > 0) gameState.addScore(timeBonus);
