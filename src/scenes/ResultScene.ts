@@ -56,24 +56,26 @@ export class ResultScene extends Phaser.Scene {
     if(complete&&data.levelId==='1-3')this.add.text(GAME.WIDTH/2,205,'Vortex: Keeper is mine. Come to the fortress if you dare.',{fontFamily:GAME.FONT,fontSize:'15px',color:'#d8b4ff'}).setOrigin(0.5).setDepth(DEPTH.overlay);
     if(victory){
       this.add.text(GAME.WIDTH/2,205,'Keeper is safe. Meadow World remembers its Last Guardian.',{fontFamily:GAME.FONT,fontSize:'16px',color:'#b7f0c8'}).setOrigin(0.5).setDepth(DEPTH.overlay);
-      const shard=this.add.star(GAME.WIDTH/2-175,346,4,3,9,0xd3a0ff).setDepth(DEPTH.overlay);
+      const shard=this.add.star(GAME.WIDTH/2-175,356,4,3,9,0xd3a0ff).setDepth(DEPTH.overlay);
       this.tweens.add({targets:shard,alpha:0.35,scale:1.4,duration:650,yoyo:true,repeat:-1});
-      this.add.text(GAME.WIDTH/2,346,'Yet a tiny fragment still glows in the ruins…',{fontFamily:GAME.FONT,fontSize:'14px',color:'#d9b4ff'}).setOrigin(0.5).setDepth(DEPTH.overlay);
+      this.add.text(GAME.WIDTH/2,356,'Yet a tiny fragment still glows in the ruins…',{fontFamily:GAME.FONT,fontSize:'14px',color:'#d9b4ff'}).setOrigin(0.5).setDepth(DEPTH.overlay);
     }
+    const formatStat = (label: string, value: number) =>
+      `${label.padEnd(18, ' ')}${String(value).padStart(5, ' ')}`;
     const lines = complete
       ? [
-          `Coins collected   ${data.coins}`,
-          `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
+          formatStat('Coins collected', data.coins),
+          formatStat('Score', data.score),
+          formatStat('Lives remaining', data.lives),
         ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+      : [formatStat('Coins collected', data.coins), formatStat('Score', data.score)];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 232, lines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '17px',
         color: '#dbe7ff',
-        align: 'center',
+        align: 'left',
         lineSpacing: 8,
       })
       .setOrigin(0.5, 0)
@@ -83,7 +85,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          328,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
