@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
+import { sfx } from '@/core/sfx';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -75,6 +76,12 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
+    const mute = this.add.text(GAME.WIDTH - 158, 27, sfx.muted ? 'SFX OFF' : 'SFX ON', {fontFamily: GAME.MONO, fontSize: '12px', color:'#dbe7ff'}).setOrigin(0.5).setDepth(DEPTH.hud).setInteractive({useHandCursor:true});
+    const toggleMute = () => mute.setText(sfx.toggle() ? 'SFX OFF' : 'SFX ON');
+    mute.on('pointerdown',toggleMute);
+    this.input.keyboard?.on('keydown-M',toggleMute);
+    this.events.once('shutdown',()=>this.input.keyboard?.off('keydown-M',toggleMute));
+
     this.toast = this.add
       .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
         fontFamily: GAME.FONT,
@@ -110,6 +117,7 @@ export class HudScene extends Phaser.Scene {
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
       this.touch = new TouchControls(this,Boolean(level?.mission));
+      this.toast.setY(GAME.HEIGHT - 165);
     }
 
     this.events.once('shutdown', () => {

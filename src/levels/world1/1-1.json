@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Four civilians are trapped! A/D or arrows: move · hold Space/W/Z/↑: jump · E: rescue nearby · stomp monsters · R: retry",
+  "hint": "Monsters have captured four civilians! A/D or arrows: move · Space/W/Z/↑: jump (hold for height) · S/↓: drop through · E: rescue · stomp enemies · Esc/P: pause",
   "mission": {
     "timerSeconds": 180,
     "timerStart": "level-start",

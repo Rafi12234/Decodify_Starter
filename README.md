@@ -2,7 +2,7 @@
 
 ## Last Guardian — Level 1 feature branch
 
-Chapter 1: The Beginning of Chaos. Rescue Mira, Rowan, Luma and Keeper using **E** (touch E on mobile) within 180 seconds; stomp mushroom monsters, collect coins, use Space/Z/W/Up to jump and A/D or arrows to move. Hold S/Down to drop through one-way platforms. The exit unlocks after all four rescues. R retries; Esc/P pauses, Q quits from pause; U on level select remains the judge shortcut. The timer pauses with gameplay. No weapons or gravity switching until later chapters. See [Level 1 handoff](docs/LEVEL1_IMPLEMENTATION.md). Chapters 2–4 are outside this branch's scope; Level 2 remains the starter for now.
+Chapter 1: The Beginning of Chaos. Rescue Mira, Rowan, Luma and Keeper using **E** (touch E on mobile) within 180 seconds; stomp mushroom monsters, collect coins, use Space/Z/W/Up to jump and A/D or arrows to move. Hold S/Down to drop through one-way platforms. The exit unlocks after all four rescues. R retries; Esc/P pauses, Q quits from pause; U on level select remains the judge shortcut. The timer pauses with gameplay. M or the HUD SFX toggle mutes original sound cues. No weapons or gravity switching until later chapters. See [Level 1 handoff](docs/LEVEL1_IMPLEMENTATION.md). Chapters 2–4 are outside this branch's scope; Level 2 remains the starter for now.
 
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).

@@ -4,6 +4,7 @@ import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
+import { sfx } from '@/core/sfx';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
@@ -229,13 +230,14 @@ export class GameScene extends Phaser.Scene {
     const near=this.captives.filter(c=>c.active&&c.near(this.player.x,this.player.y)).sort((a,b)=>Math.hypot(a.x-this.player.x,a.y-this.player.y)-Math.hypot(b.x-this.player.x,b.y-this.player.y))[0];
     for(const c of this.captives)if(c.active)c.highlight(c===near);
     if(!input.consumeInteract()||!near||!this.mission.rescue(near.rescueId))return;
-    near.release();this.player.rescuePose(this.time.now);gameState.addScore(100);
+    near.release();this.player.rescuePose(this.time.now);gameState.addScore(100);sfx.play('rescue');
     this.burst(near.x,near.y-15,0x7ef2d0,12);this.refreshMission();
     bus.emit('toast',{text:near.npcName==='Keeper'?'Keeper: These creatures follow someone’s orders. Come to my workshop!':near.npcName+' is safe! +100 points'+(this.mission.canExit()?' — exit open!':'')});
   }
   private handleCoin(coin: Coin): void {
     if (this.finished || this.dying || !coin.collect()) return;
     gameState.addCoin();
+    sfx.play('coin');
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -247,6 +249,7 @@ export class GameScene extends Phaser.Scene {
 
     if (stomping) {
       enemy.kill();
+      sfx.play('stomp');
       player.bounce();
       gameState.addScore(enemy.points);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
@@ -255,6 +258,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
+    sfx.play('hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -265,6 +269,7 @@ export class GameScene extends Phaser.Scene {
     // Only launch when not already travelling upward: avoids re-triggering.
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
+    sfx.play('spring');
     player.springBounce();
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
   }
@@ -276,6 +281,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    sfx.play('hurt');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -317,6 +323,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
+    sfx.play('complete');
     this.cameras.main.flash(180, 255, 255, 255);
 
     this.time.delayedCall(550, () => this.finishRun('complete'));
