@@ -84,8 +84,12 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
+    this.resetArmed=false;
+    if(this.textures.exists('campaign-bg-1')){
+      const bg=this.add.image(GAME.WIDTH/2,GAME.HEIGHT/2,'campaign-bg-1');
+      bg.setScale(Math.max(GAME.WIDTH/bg.width,GAME.HEIGHT/bg.height));
+      this.add.rectangle(0,0,GAME.WIDTH,GAME.HEIGHT,0x101326,0.55).setOrigin(0);
+    }else createBackground(this,resolveTheme('meadow'),GAME.WIDTH);
 
     const centerX = GAME.WIDTH / 2;
 
@@ -121,7 +125,7 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
+      .text(centerX, 392, 'Press ENTER or tap to begin your story', {
         fontFamily: GAME.FONT,
         fontSize: '24px',
         color: '#ffd166',
@@ -143,7 +147,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 28, 'C replays prologue   ·   R resets saved progress', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',
@@ -154,10 +158,12 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
     this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
+    this.input.keyboard?.on('keydown-C', () => this.scene.start(SCENES.CUTSCENE,{id:'opening',next:'select'}));
   }
 
   private play(): void {
-    this.scene.start(SCENES.LEVEL_SELECT);
+    if(!save.hasSeenCutscene('opening')) this.scene.start(SCENES.CUTSCENE,{id:'opening',next:'select'});
+    else this.scene.start(SCENES.LEVEL_SELECT);
   }
 
   private resetProgress(): void {
@@ -166,7 +172,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText('C replays prologue   ·   R resets saved progress').setColor('#c9d6e8');
       });
       return;
     }

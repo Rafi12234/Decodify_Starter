@@ -14,6 +14,7 @@ import { CityEnemy } from '@/entities/enemies/CityEnemy';
 import { CityStage } from '@/systems/CityStage';
 import { LabStage } from '@/systems/LabStage';
 import { FortressStage } from '@/systems/FortressStage';
+import { afterChapter, type CutsceneId } from '@/content/cutscenes';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
@@ -64,6 +65,7 @@ export class GameScene extends Phaser.Scene {
   private goalLabel?: Phaser.GameObjects.Text;
   private lastGoalNotice = -10000;
 
+  private cinematicPending = false;
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
@@ -85,6 +87,7 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.cinematicPending=false;
     this.platformPrev.clear();
     this.captives=[];
     this.city=undefined;this.lab=undefined;this.fortress=undefined;this.meleeTargets.clear();
@@ -156,23 +159,25 @@ export class GameScene extends Phaser.Scene {
     // Live-tunable gravity.
     this.physics.world.gravity.y = TUNING.gravity;
 
-    if (this.finished || this.dying) return;
+    if (this.finished || this.dying || this.cinematicPending) return;
 
     if(this.mission) {
       this.mission.tick(delta);
       if(this.mission.snapshot().remainingSeconds!==this.lastMissionSecond)this.refreshMission();
       if(this.mission.expired){bus.emit('toast',{text:this.fortress?'The Gravity Core activated! Retry the fortress.':this.lab?'The reactor collapsed! Retry the laboratory.':'Time is up! Retry the rescue mission.'});this.killPlayer();return;}
       this.updateRescue();
+      if(this.cinematicPending)return;
     }
     const flip=input.consumeGravity();
     this.lab?.update(time,delta,flip);
-    if(this.finished||this.dying)return;
+    if(this.finished||this.dying||this.cinematicPending)return;
     this.player.update(time, delta);
     this.updateMelee(time);
     const blast=input.consumeBlast();
     this.city?.update(time,delta,blast);
     if(this.finished||this.dying)return;
     this.fortress?.update(delta);
+    if(this.cinematicPending)return;
     if(this.lab && this.player.gravityUnlocked) {
       const ready=this.player.canFlipGravity(time);
       if(ready!==this.lastGravityReady)this.refreshMission();
@@ -235,7 +240,7 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
+      if (!this.finished && !this.dying && !this.cinematicPending) this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -407,11 +412,26 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.scene.stop(SCENES.HUD);
-    this.scene.start(SCENES.RESULT, result);
+    const cinematic=outcome==='complete'?afterChapter(result.levelId):undefined;
+    if(cinematic)this.scene.start(SCENES.CUTSCENE,{id:cinematic,next:'result',result});
+    else this.scene.start(SCENES.RESULT,result);
+  }
+
+  /** Pause both live scenes; resume the same attempt rather than restarting it. */
+  showStoryMoment(id:CutsceneId):boolean {
+    if(this.finished||this.dying||this.cinematicPending||save.hasSeenCutscene(id))return false;
+    this.cinematicPending=true;
+    input.resetForCutscene();
+    this.events.once('resume',()=>{this.cinematicPending=false;input.resetForCutscene();});
+    this.scene.pause(SCENES.HUD);
+    this.scene.pause();
+    this.scene.launch(SCENES.CUTSCENE,{id,next:'resume'});
+    this.scene.bringToTop(SCENES.CUTSCENE);
+    return true;
   }
 
   private pauseGame(): void {
-    if (this.finished || this.dying) return;
+    if (this.finished || this.dying || this.cinematicPending) return;
     this.scene.pause();
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
   }
