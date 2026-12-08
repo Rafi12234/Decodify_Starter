@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { registerTitanArt } from '@/core/titanArt';
 
 /**
  * Individually measured crop rectangles (left, top, right, bottom, torso X)
@@ -54,6 +55,8 @@ function normalize(scene: Phaser.Scene,key:string,frames:Array<{source:string;cr
   texture.refresh();
 }
 export function preloadCampaignArt(scene:Phaser.Scene):void {
+  scene.load.image('campaign-bg-4','assets/backgrounds/lvl4.png');
+  scene.load.image('titan-source','assets/characters/source/titan.png');
   scene.load.image('campaign-bg-3','assets/backgrounds/lvl3.png');
   scene.load.image('campaign-bg-2','assets/backgrounds/lvl2.png');
   scene.load.image('goblin-source','assets/characters/source/goblin.png');
@@ -69,6 +72,7 @@ export function preloadCampaignArt(scene:Phaser.Scene):void {
   scene.load.image('civilian-luma','assets/characters/civilians/luma.png');
 }
 export function registerCampaignArt(scene:Phaser.Scene):void {
+  registerTitanArt(scene);
   const move=(i:number)=>({source:'guardian-move-source',crop:MOVEMENT[i]});
   const idle={source:'guardian-action-source',crop:ACTION[0]};
   // 0 idle, 1–4 run, 5 jump, 6 fall, 7 hurt fallback, 8 rescue, 9 land.
