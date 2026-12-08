@@ -1,8 +1,12 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify — Rise of the Last Guardian
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+*Decodify — Rise of the Last Guardian* is a four-chapter 2D Phaser 3 + TypeScript superhero rescue platformer built for the **Decode December: Online Preliminary Hackathon**.
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+## Campaign Chapters
+1. **1-1 · The Beginning of Chaos** — Rescue 4 caged villagers (including Keeper) across Meadow World within 180s.
+2. **1-2 · The City of Flames** — Equip the Guardian Blade (`J`) and Energy Blaster (`K`) in Keeper's workshop, rescue 5 civilians in the burning city (210s), and recover the Gravity Crystal.
+3. **1-3 · The Gravity Awakening** — Unlock Gravity Inversion (`G`) at the underground reactor, collect 3 energy fragments, flip 2 security switches, and escape before the 240s collapse.
+4. **1-4 · The Final Reckoning** — Activate 3 fortress switches, rescue Keeper, defeat the three-phase **Lord Vortex (Gravity Titan)** boss, and neutralize the Gravity Core.
 
 ## Prerequisites and quickstart
 
@@ -21,13 +25,24 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 
 ## Controls
 
-| Action | Keys |
-| :--- | :--- |
-| Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
-| Pause | `Esc` or `P` |
-| Restart level | `R` |
-| Unlock all levels (Level Select) | `U` |
+| Action | Keys | Touch |
+| :--- | :--- | :--- |
+| Move | `A` / `D` or Left / Right | ◀ / ▶ |
+| Jump | `Space`, `W`, `Z`, or Up | ⤒ |
+| Interact / Rescue / Switch | `E` | E |
+| Guardian Blade (L2+) | `J` | J |
+| Energy Blaster (L2+) | `K` | K |
+| Gravity Flip (L3+) | `G` | G |
+| Keeper Tactical Hint | `H` | ? |
+| Mute / Unmute Audio | `M` | 🔊 / 🔇 |
+| Pause | `Esc` or `P` | ❚❚ |
+| Restart level | `R` | — |
+| Unlock all levels (Level Select) | `U` | — |
+
+## Offline AI & Audio
+- **Keeper Tactical Hints (`src/ai/keeperHints.ts`)**: Pressing `H` (or after 2 deaths in a chapter) immediately displays a deterministic offline hint, optionally upgrading via `src/ai/client.ts` (`/llm/v1`) when a local gateway is running. Zero credentials are bundled; gameplay never blocks when offline.
+- **Audio (`src/core/audio.ts`)**: Event-driven Web Audio SFX and ambient loop with `M` mute toggle.
+- **Asset Credits**: See [docs/CREDITS.md](docs/CREDITS.md).
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
