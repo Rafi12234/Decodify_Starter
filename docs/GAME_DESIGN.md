@@ -1,5 +1,5 @@
 # Decodify — Rise of the Last Guardian
-**Team source of truth • v1.0 • planning phase • 8 December 2026**
+**Team source of truth • v1.1 • planning phase • 8 December 2026**
 
 Read this first, then [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) and [CHARACTER_ASSETS.md](CHARACTER_ASSETS.md). The official [problem statement](Decodify_Problem_Statement.pdf) and original starter guides remain authoritative for competition rules. This is the approved game concept and a proposed implementation specification, not a claim that features are already implemented. Numbers, key bindings, minor NPC names and technical details are proposed defaults; tune with playtesting and record changes here before changing shared contracts. Preserve the official name **Decodify** (subtitle is optional).
 
@@ -10,7 +10,7 @@ A side-scrolling, single-player superhero rescue adventure. Four increasingly di
 Meadow World was peaceful until an army of monsters began abducting civilians and setting cities ablaze. The Guardian, an armored young superhero, rises to protect them. The attacks are coordinated by Lord Vortex, formerly a scientist who was corrupted by the ancient Gravity Core. The hero rescues Keeper, an inventor, obtains weapons, discovers the source of the invasion, gains gravity inversion in an underground laboratory, and ultimately saves Keeper and the world from Vortex's transformed Gravity Titan form.
 
 ### Chapter 1 — The Beginning of Chaos (1-1)
-![Meadow background](backgrounds/level-1-meadow.svg)
+**Approved backdrop:** `level-1-meadow.jpg` — see [background manifest](backgrounds/README.md).
 A monster invasion turns a peaceful village into a battlefield. The Guardian runs, jumps, stomps easy monsters, collects coins and crosses spikes, springs, gaps and moving platforms to rescue four civilians caged across different elevations. The fourth captive, Keeper, reveals that the invasion is controlled by an unknown entity. Once every captive is freed, the exit to Keeper's workshop opens. The hero has a limited rescue timer; failing it triggers a retry, not a permanent loss of progress.
 - Route: safe tutorial path → low cage → mid-level cage → high cage → guarded Keeper cage → exit. All reachable with the original jump; no weapon or gravity requirement.
 - Captives: Mira (villager), Rowan (farmer), Luma (healer), Keeper (inventor). Stable IDs l1-mira, l1-rowan, l1-luma, l1-keeper.
@@ -20,7 +20,7 @@ A monster invasion turns a peaceful village into a battlefield. The Guardian run
 - Success: all 4 rescues + reach unlocked exit; unlock Chapter 2. Failure: lives exhausted or timer expired.
 
 ### Chapter 2 — The City of Flames (1-2)
-![Burning city background](backgrounds/level-2-city.svg)
+**Approved backdrop:** `level-2-city.jpg` — see [background manifest](backgrounds/README.md).
 Keeper equips the Guardian in his workshop with a blade and an energy blaster. When both are acquired, the gate opens into a ruined city engulfed in flames. More powerful enemies attack while the hero collects coins and energy, uses weapons, crosses burning floors and falling debris, and saves five people trapped in a collapsing building. A defeated monster drops a mysterious fragment; Keeper identifies its connection to a gravity research facility. Vortex sends a threatening transmission: “You have saved a few lives, Guardian. But you cannot save them all.”
 - Two sequential parts in ONE registered chapter: workshop safe zone at left; city combat zone after a locked gate. Reuse the city backdrop throughout; foreground workshop walls/props distinguish part 1. The rescue timer begins only on entering the city after both pickups, not during dialogue or tutorial.
 - Workshop items: guardian-blade and energy-blaster. Blade is the default attack; ranged blast consumes energy.
@@ -30,7 +30,7 @@ Keeper equips the Guardian in his workshop with a blade and an energy blaster. W
 - Success: both weapons acquired + all 5 rescued + crystal collected + exit. Weapons persist for next chapters. On restart restore chapter-start loadout, not a stale gate.
 
 ### Chapter 3 — The Gravity Awakening (1-3)
-![Laboratory background](backgrounds/level-3-laboratory.svg)
+**Approved backdrop:** `level-3-laboratory.jpg` — see [background manifest](backgrounds/README.md).
 The crystal leads the Guardian to an abandoned underground lab where mutated creatures, lasers and security traps protect an unstable reactor. Logs reveal that Vortex was once a scientist and became corrupted by his own experiments. He initiates self-destruction. A reactor surge grants the hero the ability to reverse personal gravity, run on ceilings and jump away from them. The Guardian must master inversion, defeat lab monsters, activate switches, collect three reactor fragments and escape before the lab collapses. A transmission reveals Keeper has been kidnapped and taken to Vortex's floating fortress.
 - Start with standard gravity and weapons; safe reactor chamber grants power automatically on contact. Demonstrate inversion with a short, fully enclosed training section. Timer starts at acquisition; no lethal hazards directly at pickup.
 - Route: abandoned entry → reactor tutorial → ceiling corridor with inverted spikes → floor/ceiling switch puzzle → fragment chambers → timed escape.
@@ -40,7 +40,7 @@ The crystal leads the Guardian to an abandoned underground lab where mutated cre
 - Success: acquire gravity power + 3 fragments + 2 switches + exit. Gravity and weapons available in Chapter 4.
 
 ### Chapter 4 — The Final Reckoning (1-4)
-![Fortress background](backgrounds/level-4-fortress.svg)
+**Approved backdrop:** `level-4-fortress.jpg` — see [background manifest](backgrounds/README.md).
 The Guardian reaches a floating fortress amid violent purple storms. Elite guards and flying monsters protect three security switches and the imprisoned Keeper. The hero must combine weapons, energy, timing and gravity inversion to free Keeper before the Gravity Core activates. In the final chamber Vortex absorbs the core, transforming into the gigantic Gravity Titan (Rune Golem, Void variant). Three attack phases escalate from ground strikes to beams and gravity manipulation. The Guardian strikes the exposed chest core during recovery, defeats the Titan, neutralizes the core and escapes with Keeper. Meadow World is saved, but a tiny glowing fragment remains in the ruins, teasing a future threat.
 - Route: fortress approach → alternating floor/ceiling platforming → 3 security switches → Keeper rescue → boss arena → final core interaction → exit/ending.
 - Enemies: elite skeleton, enhanced flying eye, optional Evil Wizard 3 as fortress guardian (not the final boss). Hazards: cycling laser, disappearing platform (stretch), spikes/pits.
@@ -62,7 +62,7 @@ The Guardian reaches a floating fortress amid violent purple storms. Elite guard
 Retain A/D or arrows, Space/W/Z/Up jump, S/Down drop intent if supported, Enter menus, R restart, Esc/P pause, Q quit from pause, backtick tuning, U judge unlock on select. Proposed new keys: E interact/rescue/equip/switch; J blade; K energy blast; G gravity flip (only after reactor). Provide equivalent touch buttons when implementing touch support; do not bind conflicting keys. Timer uses active play time, pauses with game, clamps at zero. Proposed points: coin +10, rescue +100, normal enemy +50, elite +100, fragment +150, boss +1000. Optional level time bonus remaining seconds ×2 (award once); no mandatory coin quota. Energy max 100, capsules +25, blast costs 10, blade free. Existing three lives retained; hazards/death restart level attempt; contact hits grant temporary invulnerability. Reset attempt-specific counters/score on retry from snapshot to prevent farming; preserve completed level bests and unlocks. Tune values in one config module.
 
 ## Presentation
-Use animated external PNG sprites for ALL hero, NPC, combat enemies and boss (not generated placeholder shapes in final build). See asset manifest. Four static backdrops only; no AI-generated backgrounds at runtime, no video, no scrolling parallax requirement. Foreground tiles, cages, doors, workshop, fire and hazards remain separate gameplay objects. Keep backgrounds dark/low contrast relative to foreground and HUD. Each level uses its matching background in [backgrounds/](backgrounds/README.md). The provided SVGs are original static vector/pixel-style artwork, not diffusion-generated raster images. If replacement artwork is created later, update the manifest and runtime copy together.
+Use animated external PNG sprites for ALL hero, NPC, combat enemies and boss (not generated placeholder shapes in final build). See asset manifest. Four static backdrops only; no AI-generated backgrounds at runtime, no video, no scrolling parallax requirement. Foreground tiles, cages, doors, workshop, fire and hazards remain separate gameplay objects. Keep backgrounds dark/low contrast relative to foreground and HUD. Each level uses its matching background in [backgrounds/](backgrounds/README.md). Approved backgrounds are the four colorful hand-painted-style raster JPGs (960×540), not the superseded SVGs. See [background installation status](backgrounds/README.md). Keep the docs and runtime copies byte-identical. The custom PNG concept sheets in the [character art guide](character-art/README.md) are appearance references; use the selected open-source animation packs for runtime unless a custom atlas has been normalized and tested.
 HUD: lives/hearts, score, coins, remaining time, rescue count, weapon and energy, gravity direction/cooldown, fragments/switch counts where relevant; boss health and phase only in arena. Objective text and icon/shape warnings, not color alone. Show tutorial prompts and actionable locked-exit message. Sound: jump, rescue, coin, damage, attack, gravity flip, gate open, boss warning; optional looping music and mute toggle. Use short synthesized or licensed assets, credit all. No long blocking cutscenes. Story intro/ending may be a short skippable overlay.
 
 ## AI bonus (optional, after core gameplay)

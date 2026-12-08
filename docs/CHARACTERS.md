@@ -1,5 +1,7 @@
 # Draw a character and load it
 
+> **Starter reference only.** The demo character illustrated below is not our game's selected hero. For the Last Guardian campaign, follow [CHARACTER_ASSETS.md](CHARACTER_ASSETS.md) and [character-art/README.md](character-art/README.md). Use the approved external PNG assets, not the round demo hero or programmatically generated character shapes. The original 8-frame strip demonstrates the legacy pipeline; full animation packs require their actual sheet/atlas metadata.
+
 There are **two ways** to make a character look like yours. Pick one; you do
 not need both.
 
