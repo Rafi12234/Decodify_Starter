@@ -18,17 +18,21 @@ export class ResultScene extends Phaser.Scene {
   create(data: RunResult): void {
     this.result = data;
     const complete = data.outcome === 'complete';
+    const victory = complete && data.levelId === '1-4';
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
     const best = save.bestFor(data.levelId);
 
+    if(victory&&this.textures.exists('campaign-bg-1')){
+      const bg=this.add.image(GAME.WIDTH/2,GAME.HEIGHT/2,'campaign-bg-1');bg.setScale(Math.max(GAME.WIDTH/bg.width,GAME.HEIGHT/bg.height)).setDepth(DEPTH.background-1);
+    }
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x10251c : 0x26141a, 0.92)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x10251c : 0x26141a, victory?0.82:0.92)
       .setOrigin(0)
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
+      .text(GAME.WIDTH / 2, 118, victory ? 'CAMPAIGN COMPLETE' : complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
         fontFamily: GAME.FONT,
         fontSize: '54px',
         fontStyle: 'bold',
@@ -50,6 +54,12 @@ export class ResultScene extends Phaser.Scene {
 
     if(complete&&data.levelId==='1-2')this.add.text(GAME.WIDTH/2,205,'The gravity crystal reveals Vortex’s secret laboratory…',{fontFamily:GAME.FONT,fontSize:'15px',color:'#d8b4ff'}).setOrigin(0.5).setDepth(DEPTH.overlay);
     if(complete&&data.levelId==='1-3')this.add.text(GAME.WIDTH/2,205,'Vortex: Keeper is mine. Come to the fortress if you dare.',{fontFamily:GAME.FONT,fontSize:'15px',color:'#d8b4ff'}).setOrigin(0.5).setDepth(DEPTH.overlay);
+    if(victory){
+      this.add.text(GAME.WIDTH/2,205,'Keeper is safe. Meadow World remembers its Last Guardian.',{fontFamily:GAME.FONT,fontSize:'16px',color:'#b7f0c8'}).setOrigin(0.5).setDepth(DEPTH.overlay);
+      const shard=this.add.star(GAME.WIDTH/2-175,356,4,3,9,0xd3a0ff).setDepth(DEPTH.overlay);
+      this.tweens.add({targets:shard,alpha:0.35,scale:1.4,duration:650,yoyo:true,repeat:-1});
+      this.add.text(GAME.WIDTH/2,356,'Yet a tiny fragment still glows in the ruins…',{fontFamily:GAME.FONT,fontSize:'14px',color:'#d9b4ff'}).setOrigin(0.5).setDepth(DEPTH.overlay);
+    }
     const formatStat = (label: string, value: number) =>
       `${label.padEnd(18, ' ')}${String(value).padStart(5, ' ')}`;
     const lines = complete
@@ -75,7 +85,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          336,
+          328,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
@@ -98,7 +108,7 @@ export class ResultScene extends Phaser.Scene {
         primary: !complete,
         onClick: () => (complete ? this.toSelect() : this.retry()),
       });
-      new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
+      new Button(this, GAME.WIDTH / 2, 452, victory?'Replay final chapter':'Level select', { onClick: () => victory?this.retry():this.toSelect() });
     }
 
     this.add

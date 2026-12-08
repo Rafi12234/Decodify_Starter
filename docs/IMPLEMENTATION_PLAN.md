@@ -50,3 +50,6 @@ If blocked: prioritize full four-stage story, rescue objectives, weapons, gravit
 
 ## Chapter 3 implementation status
 See [LEVEL3_IMPLEMENTATION.md](LEVEL3_IMPLEMENTATION.md) for the actual gravity and lab controller, per-attempt loadout and outstanding playtesting. Do not introduce a second gravity controller when implementing Chapter 4.
+
+## Final chapter status
+See [LEVEL4_IMPLEMENTATION.md](LEVEL4_IMPLEMENTATION.md) for the shared fortress mission, Titan state machine, exact boss source and testing status. Reuse the player gravity controller. The current branch registers all four levels and repairs old saves from completed levels.

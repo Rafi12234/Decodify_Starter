@@ -18,4 +18,6 @@ Story, four chapter objectives, controls, physics plan, enemy/weapon/rescue logi
 ## Current implementation branch
 `Rafi-Samanta` continues the full history of `feature/level1-rescue`. Read [Level 1 implementation](LEVEL1_IMPLEMENTATION.md) and [Level 2 implementation](LEVEL2_IMPLEMENTATION.md) for actual code and remaining tests. The canonical story documents remain the target for Chapters 3–4.
 
-Chapter 3 is implemented on `Rafi-Samanta`; see [Level 3 implementation](LEVEL3_IMPLEMENTATION.md). Chapter 4 remains planned.
+Chapter 3 is implemented on `Rafi-Samanta`; see [Level 3 implementation](LEVEL3_IMPLEMENTATION.md). Chapter 4 is now implemented.
+
+Chapter 4 is implemented on `Rafi-Samanta`; see [Level 4 implementation](LEVEL4_IMPLEMENTATION.md). All four campaign levels are registered. Final browser testing and submission verification remain required.
