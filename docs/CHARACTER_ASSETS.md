@@ -1,0 +1,31 @@
+# Decodify — Character and asset manifest
+Read [GAME_DESIGN.md](GAME_DESIGN.md) for narrative and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for integration. These are selected asset sources, not downloaded files. License and published animation details checked on 8 December 2026. Download archives manually from official pages (name-your-own-price can be zero); verify actual included license and dimensions before committing. Keep source/author/changes in README and an asset credits file. Do not use random images from search results or unlicensed commercial sprites.
+
+| Role / runtime key (proposed) | Selected source | Creator / license |
+|---|---|---|
+| Guardian / hero.guardian | [Hero Knight](https://luizmelo.itch.io/hero-knight) | LuizMelo / CC0 |
+| Keeper / npc.keeper | [Lively NPC Blacksmith](https://chierit.itch.io/free-lively-npc-blacksmith) | chierit / CC BY 4.0 |
+| Mira, Rowan, Luma, Ada, Bram, Cora, Dain, Elin / npc.civilian variants | [Lively NPCs](https://chierit.itch.io/lively-npcs) | chierit / CC BY 4.0 |
+| Mushroom, goblin, skeleton, flying eye | [Monsters Creatures Fantasy](https://luizmelo.itch.io/monsters-creatures-fantasy) | LuizMelo / CC0 |
+| Slime, bat, mimic (rat optional) | [Monsters Creatures Fantasy 2](https://luizmelo.itch.io/monsters-creatures-fantasy-2) | LuizMelo / CC0 |
+| Optional fortress guard / enemy.wizard | [Evil Wizard 3](https://luizmelo.itch.io/evil-wizard-3) | LuizMelo / CC0 |
+| Lord Vortex / boss.vortex | [Fantasy Creatures Bundle — Rune Golem, Void variant](https://pulsarcp.itch.io/fantasy-creatures) | PulsarCP / CC0 |
+
+CC0: https://creativecommons.org/publicdomain/zero/1.0/ ; CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. Credit all assets even when not legally required (hackathon rule). For CC BY include creator, title, source, license link and changes (cropping, recoloring, etc.). Keep any supplied notices. Confirm local archive rights; if they differ, stop and choose approved equivalent. The optional wizard is not the chosen final boss.
+
+## Art direction and animation
+- Guardian: armored heroic silhouette, blue/silver palette with gold accent; violet glow after reactor. Hero Knight offers idle 11, run 8, jump 3, fall 3, two attacks of 7 each, hurt 4, death 11. Use native sheets per animation or a normalized atlas, not the starter 8-frame 256×32 assumption. Display height roughly 32–48 world pixels; set body to visible torso/feet, not transparent sheet margins. Attack animation must not be overwritten every update by locomotion. Inverted gravity flips the sprite vertically and preserves facing/hitbox.
+- Keeper: elderly inventor/blacksmith; 32×32 sprites, idle 4, greeting 4, work animations 5/6 frames; suggested 6 fps. Reuse the same texture in cage, workshop and fortress rescue.
+- Civilians: 49 options at 32×32, 4–6 idle frames; choose eight distinct civilian sprites or recolors, use safe NPC idle animations. IDs are gameplay identities, exact sprite archive filenames to be mapped after download. NPCs disappear into a safe rescue effect or idle outside cage; no escort pathfinding needed.
+- Mushroom (L1): 4 idle, 8 run, 8 attack, 4 hit, 4 death; slime (L1): 14 idle, 6 walk, 19 attack, 3 hurt, 11 death. Slow, stompable.
+- Goblin (L2): 4 idle, 8 run, 8 attack, 4 hit, 4 death; skeleton (L2/L4): 4 idle, 4 walk, 8 attack, 4 shield, 4 hit, 4 death; flying eye (L2–4): 8 flight, 8 attack, 4 hit, 4 death. Give elite variants tint, health and readable behavior changes.
+- Bat (L3): 11 fly, 11 attack, 3 hurt, 4 death plus fall variants; mimic (L3): closed/open/transform states, walk, bite/tongue attacks, hurt and death; reuse simple patrol/ambush logic. Rat is optional.
+- Rune Golem VOID (L4): 208×184 published frame dimensions; idle, walk, ground slam, punch, crystal beam, hurt, death. The pack includes individual sheets, transparent PNG frames, atlas JSON, pivot info. Use supplied atlas and verify frame keys. Do not pick wizard or other golem variants as final boss. Display large, tune chest weak point separately from body/contact collider, align feet to arena floor. Animate telegraph with anticipation and glow, damage during designated active windows, recover with vulnerable chest indicator. Use actual animation completion for transitions with timeout guard.
+- Use sprites at integer scale where practical; pixelArt=true, nearest-neighbor, avoid inconsistent filtering. Keep body anchor and sprite pivot consistent across animation sheets; audit offset after flip, hurt and death. No hitboxes derived from full transparent frame. Use one shared animation helper with namespaced keys (hero-idle, enemy-mushroom-run, boss-vortex-slam etc.).
+
+## Target runtime paths (create during implementation)
+public/assets/characters/hero/ ; public/assets/characters/keeper/ ; public/assets/characters/civilians/ ; public/assets/enemies/{mushroom,slime,goblin,skeleton,flying-eye,bat,mimic,wizard}/ ; public/assets/boss/rune-golem-void/ ; public/assets/backgrounds/ ; public/audio/.
+Use lowercase kebab-case file names, record original file/actual frame dimensions/fps/frames/pivot/scale in a typed manifest or adjacent JSON. Never invent sheet sizes from visible silhouette. Prefer atlas if available; use Phaser load.spritesheet with real frame dimensions otherwise. The starter's PlayerSpec assumes one texture and indexed frames: extend it and core/animations.ts to support separate textures/atlas and extra attack/death states instead of truncating animations. Update BootScene.ts PreloadScene; NPC JSON can point to preloaded texture. In Phaser, preload all required art before creating animations. Check production build with local assets and no network, no hotlinks.
+ 
+## Backgrounds
+Four original SVG images are committed in [backgrounds/](backgrounds/README.md). They are fixed screen-space 16:9 art, 960×540, and contain no gameplay collision geometry. At implementation, copy each unmodified SVG to public/assets/backgrounds/ with the same name or rasterize to PNG and update the single mapping; do not use external URLs. All four use matching style. No external art attribution required for these original generated vector files; credit as team/AI-assisted original background artwork in README.
