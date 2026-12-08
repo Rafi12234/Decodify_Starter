@@ -72,7 +72,7 @@ A task may start only when every ID in **Depends on** is `DONE` and you have ope
 | ID | Task | Owner | Depends on | Status | Updated |
 |---|---|---|---|---|---|
 | X1 | NEON plays Levels 1–4 written by HYDROGEN; logs defects as `REQUEST`s | NEON | N11, H6d | IN_PROGRESS | 2026-12-08 15:29Z |
-| X2 | HYDROGEN reviews animations, console errors, touch controls and offline AI across all four levels; logs defects as `REQUEST`s | HYDROGEN | N6, N7, N9, H8 | TODO | |
+| X2 | HYDROGEN reviews animations, console errors, touch controls and offline AI across all four levels; logs defects as `REQUEST`s | HYDROGEN | N6, N7, N9, H8 | IN_PROGRESS | 2026-12-08 15:31Z |
 | X3 | Final `npm run validate`, `typecheck`, `test`, `build`, `check` under the `CHECK` lock | NEON | X1, X2 all defects closed | TODO | |
 
 ---
