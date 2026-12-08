@@ -1,8 +1,8 @@
 # Decodify: Decode December Online Preliminary Starter
 
-## Last Guardian — Level 1 feature branch
+## Last Guardian — Rafi-Samanta campaign branch
 
-Chapter 1: The Beginning of Chaos. Rescue Mira, Rowan, Luma and Keeper using **E** (touch E on mobile) within 180 seconds; defeat eight mushroom monsters with **J** (basic sword slash, mobile J) or by stomping, collect coins, use Space/Z/W/Up to jump and A/D or arrows to move. Hold S/Down to drop through one-way platforms. The exit unlocks after all four rescues. R retries; Esc/P pauses, Q quits from pause; U on level select remains the judge shortcut. The timer pauses with gameplay. M or the HUD SFX toggle mutes original sound cues. A basic starter blade is available in Chapter 1; Keeper's advanced weapons and gravity switching remain later-chapter unlocks. See [Level 1 handoff](docs/LEVEL1_IMPLEMENTATION.md). Chapters 2–4 are outside this branch's scope; Level 2 remains the starter for now.
+Chapter 1: The Beginning of Chaos. Rescue Mira, Rowan, Luma and Keeper using **E** (touch E on mobile) within 180 seconds; defeat eight mushroom monsters with **J** (basic sword slash, mobile J) or by stomping, collect coins, use Space/Z/W/Up to jump and A/D or arrows to move. Hold S/Down to drop through one-way platforms. The exit unlocks after all four rescues. R retries; Esc/P pauses, Q quits from pause; U on level select remains the judge shortcut. The timer pauses with gameplay. M or the HUD SFX toggle mutes original sound cues. A basic starter blade is available in Chapter 1; Keeper's advanced weapons and gravity switching remain later-chapter unlocks. See [Level 1 handoff](docs/LEVEL1_IMPLEMENTATION.md). Chapter 2: visit Keeper, press E at both weapons, J slash / K blaster, rescue five civilians in 210 seconds after entering the city and collect the elite's gravity crystal before exiting. See [Level 2 handoff](docs/LEVEL2_IMPLEMENTATION.md). Chapters 3–4 remain pending.
 
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
