@@ -65,6 +65,25 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
+    // Development-only life grant; not included in production builds.
+    if (import.meta.env.DEV) {
+      this.add.text(GAME.WIDTH - 139, 27, '+', {
+        fontFamily: GAME.FONT,
+        fontSize: '22px',
+        fontStyle: 'bold',
+        color: '#b7f0c8',
+        backgroundColor: '#253b34',
+        padding: { x: 7, y: 1 },
+      })
+        .setOrigin(0.5)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => {
+          if (this.scene.isActive(SCENES.GAME) && gameState.lives > 0) gameState.addLife();
+        });
+    }
+
     this.add
       .text(GAME.WIDTH - 24, 27, '❚❚', {
         fontFamily: GAME.MONO,
@@ -76,7 +95,7 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
-    const mute = this.add.text(GAME.WIDTH - 158, 27, sfx.muted ? 'SFX OFF' : 'SFX ON', {fontFamily: GAME.MONO, fontSize: '12px', color:'#dbe7ff'}).setOrigin(0.5).setDepth(DEPTH.hud).setInteractive({useHandCursor:true});
+    const mute = this.add.text(GAME.WIDTH - (import.meta.env.DEV ? 205 : 158), 27, sfx.muted ? 'SFX OFF' : 'SFX ON', {fontFamily: GAME.MONO, fontSize: '12px', color:'#dbe7ff'}).setOrigin(0.5).setDepth(DEPTH.hud).setInteractive({useHandCursor:true});
     const toggleMute = () => mute.setText(sfx.toggle() ? 'SFX OFF' : 'SFX ON');
     mute.on('pointerdown',toggleMute);
     this.input.keyboard?.on('keydown-M',toggleMute);
@@ -136,9 +155,14 @@ export class HudScene extends Phaser.Scene {
   private refreshStats(): void {
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
-    const filled = '♥'.repeat(gameState.lives);
-    const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
-    this.livesText.setText(filled + empty);
+    // Keep the HUD compact even after hundreds of development clicks.
+    if (gameState.lives > 3) {
+      this.livesText.setText('♥ × ' + gameState.lives).setFontSize(16);
+    } else {
+      const filled = '♥'.repeat(gameState.lives);
+      const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
+      this.livesText.setText(filled + empty).setFontSize(20);
+    }
   }
 
   private refreshMission(s:import('@/types').MissionSnapshot):void {

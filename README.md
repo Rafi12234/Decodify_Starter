@@ -129,3 +129,6 @@ Run `npm run check` before submitting. It verifies that the `Decodify` name is i
 ## Note for organizers and judges
 
 Read [docs/Decodify_Problem_Statement.pdf](docs/Decodify_Problem_Statement.pdf) and [docs/CHALLENGES.md](docs/CHALLENGES.md) before kickoff. On Level Select, press **`U`** to unlock every level in a team's build immediately so you can reach custom levels in seconds.
+
+### Development life control
+When running `npm run dev`, click the green **+** next to the hearts to add one life per click. Above three lives the HUD displays a compact heart count. Extra lives persist across retries and chapter transitions in the same run; a new run starts at three. The button is hidden in production builds (`npm run build` / `npm run preview`).
