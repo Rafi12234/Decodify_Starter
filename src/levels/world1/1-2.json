@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Keeper: Upgrade your blade and collect the blaster with E. J slash, K fire. The rescue clock starts beyond the workshop gate.",
+  "hint": "Equip both weapons [E] in the workshop, then rescue 5 civilians.",
   "mission": {
     "timerSeconds": 210,
     "timerStart": "city-entry",
@@ -116,12 +116,6 @@
     },
     {
       "type": "enemy.goblin",
-      "x": 20,
-      "y": 14,
-      "elite": false
-    },
-    {
-      "type": "enemy.goblin",
       "x": 27,
       "y": 14,
       "elite": false
@@ -182,7 +176,7 @@
     },
     {
       "type": "enemy.flying-eye",
-      "x": 25,
+      "x": 30,
       "y": 10
     },
     {

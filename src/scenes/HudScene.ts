@@ -22,6 +22,8 @@ export class HudScene extends Phaser.Scene {
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
   private missionText?: Phaser.GameObjects.Text;
+  private energyBarFill?: Phaser.GameObjects.Rectangle;
+  private energyValueText?: Phaser.GameObjects.Text;
   private bossHud?: Phaser.GameObjects.Container;
   private bossFill?: Phaser.GameObjects.Rectangle;
   private bossText?: Phaser.GameObjects.Text;
@@ -120,7 +122,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
-    this.missionText=undefined;this.bossHud=undefined;this.bossFill=undefined;this.bossText=undefined;
+    this.missionText=undefined;this.energyBarFill=undefined;this.energyValueText=undefined;this.bossHud=undefined;this.bossFill=undefined;this.bossText=undefined;
     if(this.levelId==='1-4'){
       const bg=this.add.rectangle(0,0,560,42,0x150e22,0.94).setOrigin(0.5,0).setStrokeStyle(1,0x9473bb);
       this.bossFill=this.add.rectangle(-248,25,496,10,0xc64470).setOrigin(0,0);
@@ -130,6 +132,13 @@ export class HudScene extends Phaser.Scene {
     }
     if(level?.mission){
       this.missionText=this.add.text(GAME.WIDTH/2,44,'',{fontFamily:GAME.MONO,fontSize:'13px',color:'#fff4ba',backgroundColor:'#0b122099',padding:{x:8,y:3}}).setOrigin(0.5,0).setDepth(DEPTH.hud);
+      if(this.levelId==='1-2'||this.levelId==='1-3'||this.levelId==='1-4'){
+        const barX=238, barY=27, barW=92, barH=10;
+        this.add.text(barX-6,barY,'⚡',{fontFamily:GAME.FONT,fontSize:'13px',color:'#63efff'}).setOrigin(1,0.5).setScrollFactor(0).setDepth(DEPTH.hud);
+        this.add.rectangle(barX,barY,barW,barH,0x0f172a,0.9).setOrigin(0,0.5).setStrokeStyle(1.5,0x38bdf8,0.85).setScrollFactor(0).setDepth(DEPTH.hud);
+        this.energyBarFill=this.add.rectangle(barX+1,barY,barW-2,barH-2,0x38bdf8,1).setOrigin(0,0.5).setScrollFactor(0).setDepth(DEPTH.hud+1);
+        this.energyValueText=this.add.text(barX+barW+6,barY,'0',{fontFamily:GAME.MONO,fontSize:'12px',color:'#bae6fd'}).setOrigin(0,0.5).setScrollFactor(0).setDepth(DEPTH.hud);
+      }
       this.refreshMission({remainingSeconds:level.mission.timerSeconds,rescued:0,required:level.mission.rescueIds.length,canExit:false,...(this.levelId==='1-2'?{timerRunning:false,weapons:0,energy:0,fragments:0,fragmentsRequired:1}:this.levelId==='1-3'?{timerRunning:false,weapons:2,energy:100,fragments:0,fragmentsRequired:3,switches:0,switchesRequired:2,gravityUnlocked:false,gravityDirection:1,gravityReady:false}:this.levelId==='1-4'?{timerRunning:true,weapons:2,energy:100,switches:0,switchesRequired:3,gravityUnlocked:true,gravityDirection:1,gravityReady:true,bossStarted:false}:{})});
     }
     this.refreshStats();
@@ -177,6 +186,12 @@ export class HudScene extends Phaser.Scene {
   }
 
   private refreshMission(s:import('@/types').MissionSnapshot):void {
+    if(this.energyBarFill && this.energyValueText){
+      const pct=Math.max(0,Math.min(100,s.energy??0));
+      this.energyBarFill.setDisplaySize(Math.max(0,90*(pct/100)),8);
+      this.energyBarFill.setFillStyle(pct<=0?0xef4444:pct<=30?0xfbbf24:0x38bdf8);
+      this.energyValueText.setText(`${pct}`);
+    }
     const minutes=Math.floor(s.remainingSeconds/60),seconds=String(s.remainingSeconds%60).padStart(2,'0');
     if(this.levelId==='1-4'){
       const gravity=s.gravityDirection===-1?'↑ CEILING':'↓ FLOOR';
@@ -193,7 +208,7 @@ export class HudScene extends Phaser.Scene {
       this.missionText?.setText(s.gravityUnlocked?'FRAGMENTS '+(s.fragments??0)+'/3  •  SWITCHES '+(s.switches??0)+'/2  •  '+minutes+':'+seconds+'  •  ENERGY '+(s.energy??0)+'  •  G '+(s.gravityDirection===-1?'↑ CEILING':'↓ FLOOR')+(s.gravityReady?'':' (WAIT)'):'LAB ENTRY  •  FIND REACTOR  •  G LOCKED  •  ENERGY '+(s.energy??100)).setColor(s.remainingSeconds<=30?'#ff8b8b':'#e6d5ff');return;
     }
     if(this.levelId==='1-2'){
-      this.missionText?.setText(s.timerRunning?'RESCUED '+s.rescued+'/'+s.required+'  •  '+minutes+':'+seconds+'  •  ENERGY '+(s.energy??0)+'  •  CRYSTAL '+(s.fragments??0)+'/1  •  J / K':'WORKSHOP  •  EQUIP '+(s.weapons??0)+'/2  •  E: COLLECT  •  TIMER NOT STARTED').setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');return;
+      this.missionText?.setText(s.timerRunning?'RESCUED '+s.rescued+'/'+s.required+' • '+minutes+':'+seconds+' • CRYSTAL '+(s.fragments??0)+'/1':'WORKSHOP • EQUIP '+(s.weapons??0)+'/2 [E]').setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');return;
     }
     this.missionText?.setText('RESCUED '+s.rescued+'/'+s.required+' • '+minutes+':'+seconds+' • '+(s.canExit?'EXIT OPEN':'FIND CAPTIVES')).setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');
   }
