@@ -119,6 +119,7 @@ export class FortressStage {
     this.scene.cameras.main.flash(450,140,65,230);sfx.play('gravity');
     this.announce('Vortex: Witness the power of the Gravity Core! THE GRAVITY TITAN RISES.');
     this.scene.refreshMission();
+    this.scene.showStoryMoment('titan');
   }
   private prepareLane():void{
     if(!this.lane)return;

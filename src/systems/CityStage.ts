@@ -84,6 +84,7 @@ export class CityStage {
           if(this.gate){(this.gate.body as Phaser.Physics.Arcade.StaticBody).enable=false;this.gate.setVisible(false);}
           this.gateText?.setText('GATE OPEN');
           this.announce('Gate open! Save all 5 civilians in the city.');
+          this.scene.showStoryMoment('weapons');
         }else this.announce('Weapon equipped. Collect the other weapon to open the gate.');
         this.scene.refreshMission();return true;
       }

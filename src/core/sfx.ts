@@ -32,6 +32,18 @@ class Sfx {
     try{localStorage.setItem('decodify.muted',this.muted?'1':'0');}catch{/* no storage */}
     return this.muted;
   }
+  /** Original short atmospheric arpeggio, scheduled only while a story scene is active. */
+  storyNote(mood:'peace'|'hope'|'danger'|'magic',index:number):void {
+    const ctx=this.context;if(this.muted||!ctx||ctx.state!=='running')return;
+    const notes=mood==='danger'?[110,130.81,164.81,116.54]:mood==='magic'?[146.83,220,261.63,196]:mood==='hope'?[196,246.94,293.66,392]:[130.81,196,261.63,329.63];
+    try{
+      const start=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='sine';osc.frequency.value=notes[index%notes.length];
+      gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(0.032,start+0.1);gain.gain.exponentialRampToValueAtTime(0.0001,start+0.58);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+0.6);
+      osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    }catch{/* audio optional */}
+  }
   play(cue:Cue):void {
     const ctx=this.context;
     if(this.muted||!ctx||ctx.state!=='running')return;

@@ -114,6 +114,9 @@ class InputManager {
     this.jumpQueued = this.interactQueued = this.meleeQueued = this.blastQueued = this.gravityQueued = false;
   }
 
+  /** Clear held keys and mobile buttons at cinematic boundaries. */
+  resetForCutscene():void {this.onBlur();}
+
   destroy(): void {
     if (typeof window === 'undefined') return;
     window.removeEventListener('keydown', this.onKeyDown);

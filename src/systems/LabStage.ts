@@ -101,6 +101,7 @@ export class LabStage {
       if(o.kind==='reactor'&&this.near(o,36)&&this.mission.activateReactor()){
         p.gravityUnlocked=true;o.view.destroy();sfx.play('gravity');this.scene.cameras.main.flash(300,165,105,255);
         this.scene.refreshMission();this.announce('Gravity Core experiment failed. Vortex has become the anomaly. REACTOR UNSTABLE! G flips gravity — activate the ceiling switch.');
+        if(this.scene.showStoryMoment('awakening'))return;
       }
       if(o.kind==='fragment'&&this.mission.gravityUnlocked&&p.gravitySign===o.side&&this.near(o,32)&&this.mission.collectFragment(o.id)){
         o.view.destroy();gameState.addScore(150);sfx.play('rescue');this.scene.refreshMission();
