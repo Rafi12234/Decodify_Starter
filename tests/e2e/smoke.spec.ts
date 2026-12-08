@@ -145,3 +145,30 @@ test('mission timer pauses and R resets the rescue attempt', async ({ page }) =>
   await expect.poll(async () => (await snapshot()).rescued).toBe(0);
   expect((await snapshot()).remainingSeconds).toBeGreaterThanOrEqual(179);
 });
+
+
+test('starter sword defeats a nearby monster', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Game');
+    const enemy = scene.groups.enemies.getChildren().find((e: any) => e.alive);
+    // Isolate the target and position the player just outside contact range.
+    scene.groups.enemies.getChildren().forEach((e: any) => {
+      if (e !== enemy) { e.body.enable = false; e.alive = false; }
+    });
+    enemy.body.reset(480, 432);
+    scene.player.body.reset(448, 432);
+    scene.player.facing = 1;
+    scene.player.setFlipX(false);
+    scene.testSwordTarget = enemy;
+  });
+  await page.keyboard.press('j');
+  await expect.poll(() => page.evaluate(() => {
+    const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+    return scene.testSwordTarget.alive;
+  })).toBe(false);
+  await page.waitForTimeout(500);
+  expect(errors, errors.join('\n')).toEqual([]);
+});

@@ -139,7 +139,7 @@ export class HudScene extends Phaser.Scene {
 
   private refreshMission(s:import('@/types').MissionSnapshot):void {
     const minutes=Math.floor(s.remainingSeconds/60),seconds=String(s.remainingSeconds%60).padStart(2,'0');
-    this.missionText?.setText('RESCUED '+s.rescued+'/'+s.required+'   •   '+minutes+':'+seconds+'   •   '+(s.canExit?'EXIT OPEN':'FIND CAPTIVES')).setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');
+    this.missionText?.setText('RESCUED '+s.rescued+'/'+s.required+'   •   '+minutes+':'+seconds+'   •   '+(s.canExit?'EXIT OPEN':'FIND CAPTIVES')+(this.levelId==='1-1'?'   •   J: ATTACK':'')).setColor(s.remainingSeconds<=30?'#ff8b8b':'#fff4ba');
   }
   private showToast(text: string): void {
     this.toastTimer?.remove(false);
