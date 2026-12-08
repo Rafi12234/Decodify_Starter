@@ -4,6 +4,7 @@ import { TUNING } from '@/config/physics';
 import { input } from '@/systems/InputManager';
 import { sfx } from '@/core/sfx';
 import { approach } from '@/utils/math';
+import { gravityOffset, awayVelocity, towardSurface, flippedBodyOffsetY, type GravitySign } from '@/utils/gravity';
 import type { PlayerSpec } from '@/content/player';
 
 export const PLAYER_ANIM = {
@@ -43,6 +44,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private wasGrounded = false;
   private meleeUntil = 0;
   private nextMeleeAt = 0;
+  gravitySign: GravitySign = 1;
+  gravityUnlocked = false;
+  private nextFlipAt = 0;
+  private ignoreGroundUntil = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -63,6 +68,32 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.facing;
   }
 
+  get grounded(): boolean {
+    return this.gravitySign === 1
+      ? this.body.blocked.down || this.body.touching.down
+      : this.body.blocked.up || this.body.touching.up;
+  }
+
+  canFlipGravity(time: number): boolean {
+    return this.gravityUnlocked && !this.dead && time >= this.nextFlipAt;
+  }
+
+  /** Flip only this player. World gravity and enemy gravity stay unchanged. */
+  flipGravity(time: number): boolean {
+    if (!this.canFlipGravity(time)) return false;
+    this.gravitySign = this.gravitySign === 1 ? -1 : 1;
+    this.nextFlipAt = time + 400;
+    this.ignoreGroundUntil = time + 100;
+    this.coyote = this.buffer = 0;
+    this.jumpCutDone = true;
+    this.wasGrounded = false;
+    this.body.setVelocityY(0);
+    this.body.setGravityY(gravityOffset(this.gravitySign, TUNING.gravity));
+    this.setFlipY(this.gravitySign === -1);
+    this.body.setOffset(this.spec.body.offsetX, flippedBodyOffsetY(this.gravitySign, this.frame.height, this.spec.body.height, this.spec.body.offsetY));
+    return true;
+  }
+
   isInvulnerable(time: number): boolean {
     return time < this.invulnUntil;
   }
@@ -71,7 +102,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead) return;
 
     const dt = Math.min(delta, 40) / 1000;
-    const onGround = this.body.blocked.down;
+    this.body.setGravityY(gravityOffset(this.gravitySign, TUNING.gravity));
+    const onGround = time >= this.ignoreGroundUntil && this.grounded;
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
@@ -97,7 +129,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // a chance to spend the press on an air jump instead.
     if (this.buffer > 0) {
       if (this.coyote > 0) {
-        this.body.setVelocityY(-TUNING.jumpVelocity);
+        this.body.setVelocityY(awayVelocity(this.gravitySign, TUNING.jumpVelocity));
         sfx.play('jump');
         this.buffer = 0;
         this.coyote = 0;
@@ -109,22 +141,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Release early => shorter hop. Only cut once per jump.
-    if (!input.jumpHeld && !this.jumpCutDone && this.body.velocity.y < 0) {
+    if (!input.jumpHeld && !this.jumpCutDone && towardSurface(this.gravitySign, this.body.velocity.y) < 0) {
       this.body.setVelocityY(this.body.velocity.y * TUNING.jumpCut);
       this.jumpCutDone = true;
     }
 
     // --- animation -------------------------------------------------------
     const vx = Math.abs(this.body.velocity.x);
-    if (onGround && !this.wasGrounded && this.body.velocity.y >= 0 && time >= this.visualLockUntil && this.spec.texture === 'guardian') {
+    if (onGround && !this.wasGrounded && towardSurface(this.gravitySign, this.body.velocity.y) >= 0 && time >= this.visualLockUntil && this.spec.texture === 'guardian') {
       this.play('guardian-land', true);
       this.visualLockUntil = time + 90;
     }
     this.wasGrounded = onGround;
     if (time < this.visualLockUntil) {
       // Keep the short hurt/rescue/landing pose.
-    } else if (!onGround || this.body.velocity.y < -20) {
-      this.play(this.body.velocity.y < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
+    } else if (!onGround || towardSurface(this.gravitySign, this.body.velocity.y) < -20) {
+      this.play(towardSurface(this.gravitySign, this.body.velocity.y) < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
     } else if (vx > 18) {
       this.play(PLAYER_ANIM.run, true);
     } else {
@@ -163,7 +195,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** A stomp bounce. Refills the jump so chaining feels good. */
   bounce(strength = TUNING.stompBounce): void {
-    this.body.setVelocityY(-strength);
+    this.body.setVelocityY(awayVelocity(this.gravitySign, strength));
     this.jumpCutDone = true;
   }
 
@@ -179,7 +211,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   springBounce(): void {
-    this.body.setVelocityY(-TUNING.springVelocity);
+    this.body.setVelocityY(awayVelocity(this.gravitySign, TUNING.springVelocity));
     this.jumpCutDone = false;
   }
 
@@ -192,7 +224,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.meleeUntil = 0;
     this.invulnUntil = time + TUNING.invulnMs;
     const away = this.x < fromX ? -1 : 1;
-    this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
+    this.body.setVelocity(away * TUNING.knockbackX, awayVelocity(this.gravitySign, TUNING.knockbackY));
     this.play(PLAYER_ANIM.hurt, true);
     this.visualLockUntil = time + 150;
 
@@ -206,14 +238,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead) return;
     this.dead = true;
     this.body.checkCollision.none = true;
-    this.body.setVelocity(0, -260);
+    this.body.setVelocity(0, awayVelocity(this.gravitySign, 260));
     this.body.setAllowGravity(true);
     this.play(PLAYER_ANIM.hurt, true);
     this.setTint(0xff6b6b);
     this.scene.tweens.add({
       targets: this,
       alpha: 0,
-      y: this.y - 48,
+      y: this.y - this.gravitySign * 48,
       duration: 550,
       delay: 120,
     });

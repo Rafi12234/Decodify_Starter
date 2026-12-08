@@ -139,8 +139,8 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     if (level.mission !== undefined) {
       const m = level.mission;
       if (!isRecord(m) || !isFiniteNumber(m.timerSeconds) || m.timerSeconds <= 0 ||
-          (m.timerStart !== 'level-start' && m.timerStart !== 'city-entry') || !Array.isArray(m.rescueIds) ||
-          m.rescueIds.length === 0 || m.rescueIds.some(id => typeof id !== 'string' || !id.trim())) {
+          (m.timerStart !== 'level-start' && m.timerStart !== 'city-entry' && m.timerStart !== 'reactor') || !Array.isArray(m.rescueIds) ||
+          (m.timerStart !== 'reactor' && m.rescueIds.length === 0) || m.rescueIds.some(id => typeof id !== 'string' || !id.trim())) {
         fail('mission needs positive timerSeconds, supported timerStart and nonempty rescueIds');
       } else {
         const ids = new Set(m.rescueIds);
@@ -164,6 +164,17 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
           if (!Array.isArray(m.requiredWeaponIds) || !m.requiredWeaponIds.includes('guardian-blade') || !m.requiredWeaponIds.includes('energy-blaster')) fail('city requires both workshop weapons');
           if (objects.filter(o => o.type === 'gate.locked').length !== 1) fail('city requires one workshop gate');
           if (objects.filter(o => o.type === 'enemy.goblin' && o.elite === true).length !== 1) fail('city requires one crystal elite');
+        }
+        if (m.timerStart === 'reactor') {
+          if (!Array.isArray(m.requiredWeaponIds) || !m.requiredWeaponIds.includes('guardian-blade') || !m.requiredWeaponIds.includes('energy-blaster')) fail('lab inherits both weapons');
+          if (objects.filter(o => o.type === 'pickup.gravity').length !== 1) fail('lab needs one reactor');
+          for (const [key,type,count] of [['fragmentIds','pickup.lab-fragment',3],['switchIds','switch.security',2]] as const) {
+            const expected = m[key];
+            if (!Array.isArray(expected) || expected.length !== count || new Set(expected).size !== count ||
+                expected.some(id => typeof id !== 'string' || objects.filter(o => o.type === type && o.id === id).length !== 1)) fail('invalid lab mission '+key);
+          }
+          if (rows.some(row => row.includes('='))) fail('lab inversion routes require two-sided solids, not one-way platforms');
+          if (objects.some(o => o.type === 'platform.moving')) fail('lab inversion routes cannot use starter moving platforms');
         }
         if (goals.length !== 1) fail('mission level must have exactly one goal');
       }

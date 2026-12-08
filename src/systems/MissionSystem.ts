@@ -9,6 +9,8 @@ export class MissionSystem {
   private readonly weapons = new Set<string>();
   private readonly fragmentIds: Set<string>;
   private readonly fragments = new Set<string>();
+  private readonly switchIds: Set<string>;
+  private readonly switches = new Set<string>();
   private running: boolean;
   energy = 0;
   constructor(private readonly def: MissionDef) {
@@ -16,7 +18,10 @@ export class MissionSystem {
     this.required = new Set(def.rescueIds);
     this.weaponIds = new Set(def.requiredWeaponIds ?? []);
     this.fragmentIds = new Set(def.fragmentIds ?? []);
+    this.switchIds = new Set(def.switchIds ?? []);
     this.running = def.timerStart === 'level-start';
+    // Later chapters inherit the workshop equipment, including judge direct access.
+    if (def.timerStart === 'reactor') for (const id of this.weaponIds) this.collectWeapon(id);
   }
   get expired(): boolean { return this.running && this.remainingMs <= 0; }
   get timerRunning(): boolean { return this.running; }
@@ -31,6 +36,18 @@ export class MissionSystem {
   enterCity(): boolean {
     if (this.def.timerStart !== 'city-entry' || this.running || !this.equipped) return false;
     this.running = true;
+    return true;
+  }
+  activateReactor(): boolean {
+    if (this.def.timerStart !== 'reactor' || this.running || !this.equipped) return false;
+    this.running = true;
+    return true;
+  }
+  get gravityUnlocked(): boolean { return this.def.timerStart === 'reactor' && this.running; }
+  hasSwitch(id: string): boolean { return this.switches.has(id); }
+  activateSwitch(id: string): boolean {
+    if (!this.gravityUnlocked || this.expired || !this.switchIds.has(id) || this.switches.has(id)) return false;
+    this.switches.add(id);
     return true;
   }
   tick(deltaMs: number): void {
@@ -56,9 +73,10 @@ export class MissionSystem {
     this.energy -= 10;
     return true;
   }
-  canExit(): boolean { return this.running && !this.expired && this.equipped && this.rescued.size === this.required.size && this.fragments.size === this.fragmentIds.size; }
+  canExit(): boolean { return this.running && !this.expired && this.equipped && this.rescued.size === this.required.size && this.fragments.size === this.fragmentIds.size && this.switches.size === this.switchIds.size; }
   snapshot(): MissionSnapshot {
     const base = {remainingSeconds: Math.ceil(this.remainingMs / 1000), rescued: this.rescued.size, required: this.required.size, canExit: this.canExit()};
+    if (this.def.timerStart === 'reactor') return {...base, timerRunning:this.running, weapons:this.weapons.size, energy:this.energy, fragments:this.fragments.size, fragmentsRequired:this.fragmentIds.size, switches:this.switches.size, switchesRequired:this.switchIds.size, gravityUnlocked:this.gravityUnlocked};
     return this.def.timerStart === 'city-entry' ? {...base, timerRunning:this.running, weapons:this.weapons.size, energy:this.energy, fragments:this.fragments.size, fragmentsRequired:this.fragmentIds.size} : base;
   }
 }

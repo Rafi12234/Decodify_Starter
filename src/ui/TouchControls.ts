@@ -11,7 +11,7 @@ import { input } from '@/systems/InputManager';
 export class TouchControls {
   private objects: Phaser.GameObjects.GameObject[] = [];
 
-  constructor(private scene: Phaser.Scene, rescue = false, blast = false) {
+  constructor(private scene: Phaser.Scene, rescue = false, blast = false, gravity = false) {
     const missing = Math.max(0, 4 - scene.input.manager.pointers.length);
     if (missing) scene.input.addPointer(missing);
 
@@ -20,7 +20,8 @@ export class TouchControls {
     this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 92, 46, '⤒', 'jump');
     if (rescue) {
       this.makeButton(GAME.WIDTH - 190, GAME.HEIGHT - 65, 35, 'E', 'interact');
-      this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 174, 27, '↓', 'down');
+      if (gravity) this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 174, 30, 'G', 'gravity');
+      else this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 174, 27, '↓', 'down');
       this.makeButton(GAME.WIDTH - 190, GAME.HEIGHT - 150, 34, 'J', 'melee');
       if (blast) this.makeButton(GAME.WIDTH - 270, GAME.HEIGHT - 90, 32, 'K', 'blast');
     }
@@ -31,7 +32,7 @@ export class TouchControls {
     y: number,
     radius: number,
     glyph: string,
-    action: 'left' | 'right' | 'jump' | 'interact' | 'down' | 'melee' | 'blast',
+    action: 'left' | 'right' | 'jump' | 'interact' | 'down' | 'melee' | 'blast' | 'gravity',
   ): void {
     const circle = this.scene.add
       .circle(x, y, radius, 0xffffff, 0.16)
@@ -71,6 +72,7 @@ export class TouchControls {
     input.setTouch('down', false);
     input.setTouch('melee', false);
     input.setTouch('blast', false);
+    input.setTouch('gravity', false);
     input.clearTransient();
     this.objects.forEach((object) => object.destroy());
     this.objects = [];

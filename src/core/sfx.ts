@@ -1,5 +1,5 @@
 /** Original, lightweight synthesized game cues. Audio never gates gameplay. */
-type Cue = 'jump' | 'coin' | 'rescue' | 'stomp' | 'slash' | 'blast' | 'hurt' | 'spring' | 'complete';
+type Cue = 'jump' | 'coin' | 'rescue' | 'stomp' | 'slash' | 'blast' | 'hurt' | 'spring' | 'gravity' | 'complete';
 const CUES: Record<Cue, {from:number;to:number;duration:number;wave:OscillatorType;gain:number}> = {
   jump: {from:280,to:520,duration:0.10,wave:'sine',gain:0.055},
   coin: {from:720,to:1200,duration:0.12,wave:'triangle',gain:0.07},
@@ -9,6 +9,7 @@ const CUES: Record<Cue, {from:number;to:number;duration:number;wave:OscillatorTy
   slash: {from:640,to:160,duration:0.14,wave:'triangle',gain:0.065},
   hurt: {from:160,to:60,duration:0.20,wave:'triangle',gain:0.065},
   spring: {from:240,to:680,duration:0.18,wave:'sine',gain:0.065},
+  gravity: {from:210,to:960,duration:0.27,wave:'sine',gain:0.08},
   complete: {from:440,to:1046,duration:0.40,wave:'triangle',gain:0.08},
 };
 class Sfx {
