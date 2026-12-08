@@ -61,20 +61,22 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    const formatStat = (label: string, value: number) =>
+      `${label.padEnd(18, ' ')}${String(value).padStart(5, ' ')}`;
     const lines = complete
       ? [
-          `Coins collected   ${data.coins}`,
-          `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
+          formatStat('Coins collected', data.coins),
+          formatStat('Score', data.score),
+          formatStat('Lives remaining', data.lives),
         ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+      : [formatStat('Coins collected', data.coins), formatStat('Score', data.score)];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 224, lines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '17px',
         color: '#dbe7ff',
-        align: 'center',
+        align: 'left',
         lineSpacing: 8,
       })
       .setOrigin(0.5, 0)
@@ -84,7 +86,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          332,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
