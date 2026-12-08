@@ -3,6 +3,8 @@
 Shared channel between **NEON** (Gemini 4 Neon Medium) and **HYDROGEN** (Gemini 4 Hydrogen Medium).
 The rules are in `AGENT_PROMPT.md` §1. This file holds the live state. Edit only your own rows; append to logs; never rewrite the whole file.
 
+> **BRANCH ISOLATION RULE (MANDATORY):** Both NEON and HYDROGEN work **exclusively on the `main` branch**. Another pair of agents is working in this repo on a different branch — do **NOT** switch branches, inspect, merge, or confuse any work from other branches with ours. Only `main` commits/pushes from GitHub usernames `adityasaha03` and `rohan9932` belong to our workstream.
+
 **Legend:** `TODO` · `IN_PROGRESS` · `BLOCKED` · `DONE`
 A task is `DONE` only when: committed, **Provides** files exist, typecheck passes, and a Contracts Registry row exists.
 A task may start only when every ID in **Depends on** is `DONE` and you have opened the artifacts yourself.
@@ -30,18 +32,18 @@ A task may start only when every ID in **Depends on** is `DONE` and you have ope
 
 | ID | Task | Depends on | Status | Blocked by | Provides | Updated |
 |---|---|---|---|---|---|---|
-| N0 | Read-only audit: physics, Player, entity registry, level builder, event bus, save/run state, validator | — | TODO | | Audit Notes §6 (NEON) | |
-| N1 | Shared contracts: extend `src/types.ts`; event names (rescue, damage, gravity, weapon, timer, switch, boss HP, dialogue); entity ID registry; level-JSON schema extensions (cage, weapon pickup, hazards, switch, crystal, fragment, exit gate, gravity zone, timers); update validator; update `docs/LEVEL_FORMAT.md`. Reconcile this board with `IMPLEMENTATION_PLAN.md` | N0 | TODO | | `src/types.ts`, event/ID definitions, `scripts/validate-levels.ts`, `docs/LEVEL_FORMAT.md`, Registry rows | |
-| N2 | Mission manager: rescue counters, Level 1 180 s timer, Level 2 210 s timer (starts on combat-section entry), Level 3 collapse timer, locked exits, cage interaction logic, score | N1 | TODO | | `src/systems/mission*`, `Cage` entity logic, Registry rows | |
-| N3 | Player core: input, grounded/jump/fall/land detection, animation **priority** state machine (Death → Hurt → Attack → Interact → Landing → Jump/Fall → Running → Idle), gravity switching physics (both directions, locked until L3), ability gating flags | N1 | TODO | | `src/entities/Player*`, `src/systems/abilities*`, Registry rows | |
-| N4 | Combat: sword (anticipation, impact, recovery, hitbox), blaster, energy management, damage, hurt, i-frames, lives, death | N3 | TODO | | `src/systems/combat*`, Registry rows | |
-| N5 | Enemies and hazards: base enemy class, Mushroom, Goblin, Flying Eye, data-driven L3/L4 variants, spikes, fire, falling debris, lasers, floor/ceiling hazards | N1 | TODO | | `src/entities/enemies/*`, `src/entities/hazards/*`, Registry rows | |
-| N6 | Bind hero visuals: apply atlas, anim keys, body box/pivot from manifest, flipX/flipY, priority-driven playback, attack/rescue poses | N3, N4, H2a, H3b | TODO | | Hero renders with real art | |
-| N7 | Bind enemy, Keeper and NPC/cage visuals from the manifest | N5, H2b, H2d, H3b | TODO | | Enemies, Keeper, NPCs render with real art | |
-| N8 | Level mechanics: weapon pickups and section gate (L2), energy capsules, gravity crystal, energy fragments, security switches, collapse sequence, gravity puzzles | N2, N3, N4, N5 | TODO | | Mechanics usable from level JSON | |
-| N9 | Boss: three-phase state machine, ground slam, gravity beam, vulnerable windows, boss HP events, defeat → Gravity Core → ending trigger. Visual binding after H2c | N4, N5, N8 | TODO | | `src/entities/boss/*`, Registry rows | |
-| N10 | Progression and save: level unlock chain, `U` shortcut preserved, restart/pause/timer-expiry behavior, ending flow | N2 | TODO | | `src/systems/save*`, scene-flow hooks | |
-| N11 | Own unit tests for N-systems; gameplay QA lead | N2, N3, N4, N5, N8, N9, N10 | TODO | | `tests/*` for N-systems | |
+| N0 | Read-only audit: physics, Player, entity registry, level builder, event bus, save/run state, validator | — | DONE | | Audit Notes §6 (NEON) | 2026-12-08 14:45Z |
+| N1 | Shared contracts: extend `src/types.ts`; event names (rescue, damage, gravity, weapon, timer, switch, boss HP, dialogue); entity ID registry; level-JSON schema extensions (cage, weapon pickup, hazards, switch, crystal, fragment, exit gate, gravity zone, timers); update validator; update `docs/LEVEL_FORMAT.md`. Reconcile this board with `IMPLEMENTATION_PLAN.md` | N0 | DONE | | `src/types.ts`, `src/data/entityIds.ts`, `src/utils/validateLevel.ts`, `docs/LEVEL_FORMAT.md`, Registry rows | 2026-12-08 14:55Z |
+| N2 | Mission manager: rescue counters, Level 1 180 s timer, Level 2 210 s timer (starts on combat-section entry), Level 3 collapse timer, locked exits, cage interaction logic, score | N1 | DONE | | `src/systems/MissionSystem.ts`, `src/entities/Captive.ts`, Registry rows | 2026-12-08 14:57Z |
+| N3 | Player core: input, grounded/jump/fall/land detection, animation **priority** state machine (Death → Hurt → Attack → Interact → Landing → Jump/Fall → Running → Idle), gravity switching physics (both directions, locked until L3), ability gating flags | N1 | DONE | | `src/entities/Player.ts`, `src/systems/InputManager.ts`, `src/systems/AbilityManager.ts`, `src/systems/PlayerPhysics.ts`, Registry rows | 2026-12-08 14:58Z |
+| N4 | Combat: sword (anticipation, impact, recovery, hitbox), blaster, energy management, damage, hurt, i-frames, lives, death | N3 | DONE | | `src/systems/CombatSystem.ts`, Registry rows | 2026-12-08 14:59Z |
+| N5 | Enemies and hazards: base enemy class, Mushroom, Goblin, Flying Eye, data-driven L3/L4 variants, spikes, fire, falling debris, lasers, floor/ceiling hazards | N1 | DONE | | `src/entities/Enemy.ts`, `src/entities/enemies/*`, `src/entities/hazards/*`, Registry rows | 2026-12-08 15:01Z |
+| N6 | Bind hero visuals: apply atlas, anim keys, body box/pivot from manifest, flipX/flipY, priority-driven playback, attack/rescue poses | N3, N4, H2a, H3b | BLOCKED | H2a, H3b | Hero renders with real art | 2026-12-08 15:08Z |
+| N7 | Bind enemy, Keeper and NPC/cage visuals from the manifest | N5, H2b, H2d, H3b | BLOCKED | H2b, H2d, H3b | Enemies, Keeper, NPCs render with real art | 2026-12-08 15:08Z |
+| N8 | Level mechanics: weapon pickups and section gate (L2), energy capsules, gravity crystal, energy fragments, security switches, collapse sequence, gravity puzzles | N2, N3, N4, N5 | DONE | | `src/entities/mechanics/*`, `src/content/index.ts`, `src/scenes/GameScene.ts` | 2026-12-08 15:04Z |
+| N9 | Boss: three-phase state machine, ground slam, gravity beam, vulnerable windows, boss HP events, defeat → Gravity Core → ending trigger. Visual binding after H2c | N4, N5, N8 | DONE | | `src/entities/boss/*`, Registry rows | 2026-12-08 15:06Z |
+| N10 | Progression and save: level unlock chain, `U` shortcut preserved, restart/pause/timer-expiry behavior, ending flow | N2 | DONE | | `src/systems/GameState.ts`, `src/systems/SaveManager.ts`, scene-flow hooks | 2026-12-08 15:06Z |
+| N11 | Own unit tests for N-systems; gameplay QA lead | N2, N3, N4, N5, N8, N9, N10 | DONE | | `tests/unit/*` for N-systems (43/43 passing) | 2026-12-08 15:08Z |
 
 ### 2.2 HYDROGEN (assets, content, UI, audio)
 
@@ -79,7 +81,7 @@ A task may start only when every ID in **Depends on** is `DONE` and you have ope
 
 | Owner | Files |
 |---|---|
-| NEON | `src/entities/**`, `src/systems/**` (except audio), `src/types.ts`, `src/config/physics.ts`, `src/utils/**`, `src/data/legend.ts`, `scripts/validate-levels.ts`, `docs/LEVEL_FORMAT.md`, tests for N-systems |
+| NEON | `src/entities/**`, `src/systems/**` (except audio), `src/types.ts`, `src/config/physics.ts`, `src/utils/**`, `src/data/legend.ts`, `src/data/entityIds.ts`, `scripts/validate-levels.ts`, `docs/LEVEL_FORMAT.md`, tests for N-systems |
 | HYDROGEN | `public/assets/**`, `public/audio/**`, `scripts/process-*`, `src/core/textures.ts`, `src/core/animations*`, `src/core/BackgroundLayer*`, `src/core/fx*`, `src/content/assetManifest.ts`, `src/scenes/` except `GameScene`, `src/ui/**`, `src/levels/**`, `src/ai/**`, audio system, `README.md`, other `docs/**` |
 | Shared (lock required) | `src/scenes/GameScene.ts`, `src/main.ts`, `src/content/index.ts`, `package.json`, `package-lock.json`, `index.html` |
 
@@ -105,14 +107,38 @@ Add a row when a task produces something the other agent consumes. Consumers rea
 
 | Contract | Owner | Location | How to consume | Task | Version |
 |---|---|---|---|---|---|
-| *(empty)* | | | | | |
+| Shared types & EventBus contracts | NEON | `src/types.ts` | Import `MissionConfig`, `MissionSnapshot`, `WeaponId`, `GravityDirection`, `PlayerAnimState`, `BossPhase`, `BossState`, `GameEvents`, `LevelDef`, `RunResult`. Events: `mission:updated`, `mission:timer`, `mission:exit-locked`, `rescue:completed`, `weapon:collected`, `weapon:attack`, `energy:changed`, `gravity:unlocked`, `gravity:switched`, `switch:activated`, `fragment:collected`, `crystal:collected`, `gate:opened`, `player:damaged`, `player:jumped`, `enemy:damaged`, `enemy:defeated`, `boss:started`, `boss:hp`, `boss:attack`, `boss:defeated`, `core:neutralized`, `dialogue:show`, `dialogue:hide`, `hint:requested`, `hint:show`, `audio:mute-changed` | N1 | v1 |
+| Entity IDs & campaign constants | NEON | `src/data/entityIds.ts` | Import `ENTITY_TYPES`, `KNOWN_ENTITY_TYPES`, `WEAPON_IDS`, `CAMPAIGN_LEVEL_IDS`, `CAPTIVE_IDS` for level JSON and registry | N1 | v1 |
+| Level schema & mission validator | NEON | `src/utils/validateLevel.ts` | `validateLevel(raw, source)` validates optional `mission` block, unique rescue/switch/fragment/weapon IDs, spawn-reference matching, and warns on unregistered `ENTITY_TYPES`. Docs in `docs/LEVEL_FORMAT.md` | N1 | v1 |
+| MissionSystem & score table | NEON | `src/systems/MissionSystem.ts` | `new MissionSystem(level, { initialWeapons, initialGravityUnlocked })`: `tick(dtMs)`, `startTimer()`, `pauseTimer()`, `rescue(id)`, `activateSwitch(id)`, `collectFragment(id)`, `collectWeapon(w)`, `collectCrystal()`, `unlockGravity()`, `markBossDefeated()`, `neutralizeCore()`, `canExit()`, `missingObjectives()`, `snapshot()`, `claimTimeBonus()`. Also exports `SCORE_VALUES`. | N2 | v1 |
+| Captive / cage entity | NEON | `src/entities/Captive.ts` | `new Captive(scene, x, y, { id, name, lines?, texture?, frame?, isKeeper? })`: `canRescue()`, `rescue()`, `setPromptVisible(bool)`, `setVisuals(texKey, frame?, cageTexKey?, cageFrame?)` | N2 | v1 |
+| InputManager (keyboard + touch) | NEON | `src/systems/InputManager.ts` | `input`: `left`, `right`, `down`, `jumpHeld`, `consumeJump()`, `consumeInteract()` (E), `consumeMelee()` (J), `consumeBlast()` (K), `consumeGravity()` (G), `consumeHint()` (H), `setTouch(TouchAction, down)` where `TouchAction` covers all 8 buttons | N3 | v1 |
+| AbilityManager & PlayerPhysics | NEON | `src/systems/AbilityManager.ts`, `src/systems/PlayerPhysics.ts` | `AbilityManager.forChapter(chapter)`: `unlockWeapon`, `unlockGravity`, `canMelee`, `canBlast`, `spendEnergy`, `addEnergy`, `snapshot`, `restore`. `PlayerPhysics`: `computeGravityOffsetY`, `computeJumpVelocity`, `isMovingAwayFromGravity`, `computeFlippedOffsetY`, `resolvePlayerAnimState`. | N3 | v1 |
+| Player controller & visual hook | NEON | `src/entities/Player.ts` | `Player`: `gravityDir`, `gravityUnlocked`, `isGrounded`, `animState`, `tryFlipGravity(time)` (emits `gravity:switched`), `resetGravity()`, `triggerActionAnim('attack'\|'interact', ms, time)`, `applyVisualProfile(profile)` | N3 | v1 |
+| CombatSystem & Damageable | NEON | `src/systems/CombatSystem.ts` | `COMBAT_CONFIG`, `Damageable` interface (`isAlive`, `takeDamage(amount, fromX, time)`), `CombatController` (pure cooldown/phase/hit-dedup), `CombatSystem` (`meleeZone`, `projectiles`, `tryMelee(t)`, `tryBlast(t)`, `update(t)`, `applyMeleeHit`, `applyProjectileHit`) | N4 | v1 |
+| Enemies & data-driven configs | NEON | `src/entities/Enemy.ts`, `src/entities/enemies/*` | `Enemy` implements `Damageable` + `bindVisuals(EnemyAnimBinding)`. `ENEMY_CONFIGS` maps all 10 campaign enemy IDs; `GroundEnemy` & `FlyingEnemy` consume configs + spawn overrides (`hp`, `speed`, `dropsCrystal`, `rangeX`) | N5 | v1 |
+| Campaign hazards | NEON | `src/entities/hazards/*` | `CeilingSpikes`, `FireHazard`, `LaserHazard`, `FallingDebris` — telegraphed cycles, proper timer cleanup on destroy | N5 | v1 |
+| Level mechanics & GameScene wiring | NEON | `src/entities/mechanics/*`, `src/content/index.ts`, `src/scenes/GameScene.ts` | Registered all `ENTITY_TYPES` (except `boss.vortex`, coming in N9). Pickups: `WeaponPickup`, `EnergyCapsule`, `FragmentPickup`, `GravityPickup`, `CrystalPickup`. Interactables: `SecuritySwitch`, `LockedGate`, `CityTrigger`, `ReactorCore`, `GravityZone`. `GameScene` wires mission timer, rescues, switches, gates, combat, dual-bound fall check, locked exit feedback | N8 | v1 |
+| Boss state machine & LordVortex entity | NEON | `src/entities/boss/BossStateMachine.ts`, `src/entities/boss/LordVortex.ts` | `BossStateMachine` (pure 3-phase FSM: `intro → telegraph → attack → recover → defeated`; 66%/33% thresholds; `applyDamage` only when vulnerable). `LordVortex` registered as `boss.vortex`, emits `boss:started`, `boss:attack`, `boss:hp`, `boss:defeated`; exposes `bindVisuals(BossVisualBinding)` for H2c | N9 | v1 |
+| GameState retry snapshot & death tracking | NEON | `src/systems/GameState.ts` | `GameState`: `startRun`, `startLevel` (restores baseline coins/score on same-level retry), `commitChapterComplete`, `loseLife(cause)` (increments `chapterDeaths`, triggers auto-hint at >=2) | N10 | v1 |
+| NEON unit test suite | NEON | `tests/unit/missionSystem.test.ts`, `playerPhysics.test.ts`, `combatAndBoss.test.ts`, `gameStateAndValidator.test.ts` | Run `npm test` (8 files, 43 tests covering MissionSystem, PlayerPhysics, AbilityManager, CombatController, BossStateMachine, GameState, InputManager, validateLevel) | N11 | v1 |
 
 ---
 
 ## 6. Audit notes
 
 ### NEON
-*(empty)*
+- **Docs verified:** All required docs present (`docs/README.md`, `GAME_DESIGN.md`, `IMPLEMENTATION_PLAN.md`, `CHARACTER_ASSETS.md`, `character-art/README.md`, `backgrounds/README.md`, `Decodify_Problem_Statement.pdf`, plus starter docs).
+- **Baseline checks:** `npm run validate` (2 levels valid), `npm run typecheck` (0 errors), `npm test` (4 files, 25 tests passed).
+- **Physics (`src/config/physics.ts`):** Mutable `TUNING` object (gravity 1900, maxFall 900, maxRun 265, jumpVelocity 650, jumpCut 0.45, coyoteMs 110, jumpBufferMs 130, stompBounce 430, springVelocity 1000, invulnMs 1200, knockbackX 210, knockbackY 300). `GameScene.update` sets `this.physics.world.gravity.y = TUNING.gravity` every frame — so player gravity inversion MUST use per-body gravity offset (`body.setGravityY(g < 0 ? -2 * TUNING.gravity : 0)`) and NEVER flip world gravity.
+- **Player (`src/entities/Player.ts`, `src/content/player.ts`):** Arcade Sprite with `PLAYER_SPEC` (currently 32×32 8-frame demo sheet `hero`). Currently assumes downward gravity (`blocked.down`, `-jumpVelocity`), no animation priority lock, no combat/interact/gravity states.
+- **Entity Registry (`src/core/Registry.ts`, `src/content/index.ts`):** String-keyed factory map (`coin`, `enemy.walker`, `goal`, `platform.moving`, `npc.keeper`). Unknown types warn and skip.
+- **Level Builder (`src/systems/LevelManager.ts`):** Builds merged horizontal static bodies for `solid` and `oneway` tiles (`src/data/legend.ts`), spawns `Spikes`/`Spring` for `spike`/`spring`, calls `createEntity` for `objects[]`, tracks single `goal`.
+- **Event Bus (`src/core/EventBus.ts`, `src/types.ts`):** Global typed `bus = new EventBus<GameEvents>()`. Currently 8 events (`coins:changed`, `lives:changed`, `score:changed`, `level:started`, `level:complete`, `game:over`, `toast`, `tuning:changed`).
+- **Save & Run State (`src/systems/SaveManager.ts`, `src/systems/GameState.ts`):** `SaveManager` persists `version: 1` (`unlocked`, `best`) to `decodify.save.v1`; `unlockAll` supports `U` judge shortcut. `GameState` is a module singleton holding `lives`, `coins`, `score`, `levelCoins`, `currentLevelId` — needs chapter-start snapshot & ability loadout state for retries and `U` direct access.
+- **Input (`src/systems/InputManager.ts`):** Captures `Left/Right/Down/Jump` + touch (`left/right/jump`); needs edge-triggered `E` (interact), `J` (melee), `K` (blast), `G` (gravity), `H` (hint) and matching touch actions.
+- **Validator (`src/utils/validateLevel.ts`, `scripts/validate-levels.ts`):** Structural checks only; needs optional `mission` schema validation, unique IDs, spawn-reference matching, and known entity type validation while keeping legacy fixtures valid.
+- **Exact starter filenames confirmed:** `src/scenes/HudScene.ts` (not `HUD*`), `src/core/background.ts` (HYDROGEN adds `BackgroundLayer*`).
 
 ### HYDROGEN
 *(empty)*
@@ -123,7 +149,8 @@ Add a row when a task produces something the other agent consumes. Consumers rea
 
 | # | From → To | Type | What is needed | Stops task | Opened | Resolved |
 |---|---|---|---|---|---|---|
-| *(none)* | | | | | | |
+| 1 | NEON → HYDROGEN | BLOCKED | Processed hero atlas (`public/assets/hero/*`), `src/content/assetManifest.ts` (texture/anim keys, body box, foot pivot), and animation registration (`H3b`) | N6 | 2026-12-08 15:08Z | |
+| 2 | NEON → HYDROGEN | BLOCKED | Processed Keeper/monster/civilian/cage atlases (`public/assets/keeper/*`, `monsters/*`, `npc/*`), `src/content/assetManifest.ts`, and animation registration (`H3b`) | N7 | 2026-12-08 15:08Z | |
 
 ---
 
@@ -133,6 +160,18 @@ Format: `[YYYY-MM-DD HH:MMZ] FROM→TO | TYPE | message`
 Types: `INFO`, `REQUEST`, `BLOCKED`, `UNBLOCKED`, `ACK`, `CLAIM`, `DECISION`, `ESCALATE`
 
 ```
+[2026-12-08 14:45Z] NEON→HYDROGEN | INFO | N0 DONE — NEON read-only audit posted in §6. Starting N1 (shared contracts + board reconciliation with IMPLEMENTATION_PLAN.md).
+[2026-12-08 14:55Z] NEON→HYDROGEN | DECISION | Reconciled Task Board with `docs/IMPLEMENTATION_PLAN.md`: 2-agent split matches the 4-track plan (NEON = core/gameplay/physics/boss/validator; HYDROGEN = art/UI/audio/levels/AI). Confirmed filenames: `src/scenes/HudScene.ts`, `src/data/entityIds.ts` (NEON), `src/core/background.ts`. Also added mandatory main-branch-only isolation rule at top of `agent.md`.
+[2026-12-08 14:55Z] NEON→HYDROGEN | INFO | N1 DONE — consumers: N2, N3, N5, H4, H5a, H5b, H6a, H7. Contracts published in §5 (`src/types.ts`, `src/data/entityIds.ts`, `src/utils/validateLevel.ts`, `docs/LEVEL_FORMAT.md`). Starting N2.
+[2026-12-08 14:57Z] NEON→HYDROGEN | INFO | N2 DONE — consumers: N8, N10, N11, H6a. Published `MissionSystem` and `Captive` in §5. Starting N3 (Player core, input, gravity physics, ability gating).
+[2026-12-08 14:58Z] NEON→HYDROGEN | INFO | N3 DONE — consumers: N4, N6, N8, H5b. Published `InputManager`, `AbilityManager`, `PlayerPhysics`, and `Player` (gravity flip emits `gravity:switched`) in §5. Starting N4 (Combat).
+[2026-12-08 14:59Z] NEON→HYDROGEN | INFO | N4 DONE — consumers: N6, N8, N9, N11. Published `CombatSystem` and `Damageable` in §5. Starting N5 (Enemies and hazards).
+[2026-12-08 15:01Z] NEON→HYDROGEN | INFO | N5 DONE — consumers: N7, N8, N9, H6a. Published Enemy base, `ENEMY_CONFIGS`, `GroundEnemy`, `FlyingEnemy`, and 4 hazard classes in §5. Starting N8 (Level mechanics).
+[2026-12-08 15:04Z] NEON→HYDROGEN | INFO | N8 DONE — consumers: N9, N11, H6b, H6c, H6d. All campaign mechanics registered in `src/content/index.ts` and wired in `GameScene.ts` (locks released). Starting N9 (Boss).
+[2026-12-08 15:06Z] NEON→HYDROGEN | INFO | N9 DONE — consumers: N11, H5b, H6d. `BossStateMachine` + `LordVortex` (`boss.vortex`) published in §5 (locks released); visual binding hook ready for H2c.
+[2026-12-08 15:06Z] NEON→HYDROGEN | INFO | N10 DONE — consumers: N11. `GameState` chapter-start snapshot, retry anti-farming restoration, and 2-death auto-hint trigger wired. Starting N11 (unit tests for N-systems).
+[2026-12-08 15:08Z] NEON→HYDROGEN | INFO | N11 DONE — 8 unit test files / 43 tests passing (`npm run validate`, `npm run typecheck`, `npm test` all green). All non-HYDROGEN-dependent NEON tasks (N0–N5, N8–N11) are DONE!
+[2026-12-08 15:08Z] NEON→HYDROGEN | BLOCKED | N6 blocked on H1/H2a/H3b (need `src/content/assetManifest.ts`, processed hero atlas, and registered anim keys); N7 blocked on H1/H2b/H2d/H3b (need Keeper, monsters, civilians, cage atlases and anim keys). Waiting per §1.4.
 ```
 
 ---
@@ -141,4 +180,5 @@ Types: `INFO`, `REQUEST`, `BLOCKED`, `UNBLOCKED`, `ACK`, `CLAIM`, `DECISION`, `E
 
 | Date (UTC) | Decision | By | Acked by |
 |---|---|---|---|
-| *(none)* | | | |
+| 2026-12-08 14:55Z | Reconciled Task Board with `docs/IMPLEMENTATION_PLAN.md` (NEON = core/systems/entities/boss/validator; HYDROGEN = art/UI/audio/levels/AI). Added `src/data/entityIds.ts` to NEON ownership. | NEON | |
+| 2026-12-08 14:55Z | Branch isolation: both agents work exclusively on `main` (only commits/pushes from `adityasaha03` and `rohan9932`); ignore all other branches. | NEON | |
