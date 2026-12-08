@@ -172,3 +172,47 @@ test('starter sword defeats a nearby monster', async ({ page }) => {
   await page.waitForTimeout(500);
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+
+test('Chapter 2 workshop unlocks both weapons before timer, then requires the elite crystal and all five rescues', async ({page})=>{
+  const errors=collectErrors(page);
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await expect.poll(()=>activeScenes(page)).toContain('LevelSelect');
+  await page.keyboard.press('u');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect.poll(()=>page.evaluate(()=> (window as any).__DECODIFY__.scene.getScene('Game').levelDef?.id)).toBe('1-2');
+  const snap=()=>page.evaluate(()=> (window as any).__DECODIFY__.scene.getScene('Game').mission.snapshot());
+  const moveTo=async(x:number,y:number)=>page.evaluate(([x,y])=>{(window as any).__DECODIFY__.scene.getScene('Game').player.body.reset(x,y);},[x,y]);
+  await expect.poll(async()=> (await snap()).timerRunning).toBe(false);
+  await page.waitForTimeout(1100);
+  expect((await snap()).remainingSeconds).toBe(210);
+  await moveTo(304,460);await page.keyboard.press('e');
+  await expect.poll(async()=> (await snap()).weapons).toBe(1);
+  expect((await snap()).timerRunning).toBe(false);
+  await moveTo(432,460);await page.keyboard.press('e');
+  await expect.poll(async()=> (await snap()).weapons).toBe(2);
+  expect((await snap()).energy).toBe(100);
+  await moveTo(570,460);
+  await expect.poll(async()=> (await snap()).timerRunning).toBe(true);
+  await page.keyboard.press('k');
+  await expect.poll(async()=> (await snap()).energy).toBe(90);
+  await page.evaluate(()=>{
+    const scene=(window as any).__DECODIFY__.scene.getScene('Game');
+    scene.groups.enemies.getChildren().forEach((e:any)=>{if(!e.elite){e.alive=false;e.body.enable=false;}});
+  });
+  for(const id of ['l2-ada','l2-bram','l2-cora','l2-dain','l2-elin']){
+    await page.evaluate(id=>{const s=(window as any).__DECODIFY__.scene.getScene('Game');const c=s.captives.find((c:any)=>c.rescueId===id);s.player.body.reset(c.x,c.y-4);},id);
+    await page.keyboard.press('e');await page.waitForTimeout(120);
+  }
+  await expect.poll(async()=> (await snap()).rescued).toBe(5);
+  expect((await snap()).canExit).toBe(false);
+  await page.evaluate(()=>{const s=(window as any).__DECODIFY__.scene.getScene('Game');const e=s.groups.enemies.getChildren().find((e:any)=>e.elite);s.hitEnemy(e,200,s.time.now);});
+  await page.waitForTimeout(500);
+  await moveTo(3472,460);
+  await expect.poll(async()=> (await snap()).canExit).toBe(true);
+  await moveTo(3536,460);
+  await expect.poll(()=>activeScenes(page)).toContain('Result');
+  expect(errors,errors.join('\n')).toEqual([]);
+});

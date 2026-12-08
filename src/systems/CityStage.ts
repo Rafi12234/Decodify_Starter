@@ -34,12 +34,12 @@ export class CityStage {
       return this.gate;
     }
     if(type==='npc.workshop'){
-      const room=s.add.container(x,y).setDepth(DEPTH.npcs);
-      room.add(s.add.rectangle(55,-86,300,170,0x392d38,0.92).setStrokeStyle(4,0x8a6a58));
+      const room=s.add.container(x,y).setDepth(DEPTH.tiles+2);
+      room.add(s.add.rectangle(110,-86,450,170,0x392d38,0.92).setStrokeStyle(4,0x8a6a58));
       room.add(s.add.rectangle(24,5,80,18,0x805744).setStrokeStyle(2,0xd0a46f));
       room.add(s.add.sprite(0,-4,'keeper-custom').play('keeper-work'));
-      room.add(s.add.text(55,-150,"KEEPER'S WORKSHOP",{fontFamily:GAME.FONT,fontSize:'19px',fontStyle:'bold',color:'#ffe2ae'}).setOrigin(0.5));
-      room.add(s.add.text(55,-116,'E: equip sword and blaster\nJ: slash  •  K: fire',{fontFamily:GAME.FONT,fontSize:'13px',align:'center',color:'#d7e8f9'}).setOrigin(0.5));
+      room.add(s.add.text(110,-150,"KEEPER'S WORKSHOP",{fontFamily:GAME.FONT,fontSize:'19px',fontStyle:'bold',color:'#ffe2ae'}).setOrigin(0.5));
+      room.add(s.add.text(110,-116,'E: equip sword and blaster\nJ: slash  •  K: fire',{fontFamily:GAME.FONT,fontSize:'13px',align:'center',color:'#d7e8f9'}).setOrigin(0.5));
       return room;
     }
     if(type==='hazard.fire'){
@@ -66,10 +66,14 @@ export class CityStage {
     if(type==='pickup.fragment')view.setVisible(false);
     this.pickups.push({id,kind:type,view});return view;
   }
-  eliteDefeated(){
+  eliteDefeated(x:number,y:number){
     if(this.crystalReady)return;
     this.crystalReady=true;
-    for(const p of this.pickups)if(p.kind==='pickup.fragment')p.view.setVisible(true);
+    for(const p of this.pickups)if(p.kind==='pickup.fragment'){
+      const targetX=p.view.x,targetY=p.view.y;
+      p.view.setPosition(x,y).setVisible(true);
+      this.scene.tweens.add({targets:p.view,x:targetX,y:targetY,duration:350,ease:'Sine.easeOut'});
+    }
     this.announce('Elite defeated! Its gravity crystal fell at the marked safe platform ahead.');
   }
   private near(x:number,y:number,r=44){const p=this.scene.player;return Math.abs(p.x-x)<r&&Math.abs(p.y-y)<36;}
@@ -107,11 +111,10 @@ export class CityStage {
       if(item.kind==='pickup.energy'&&this.mission.refill(25)){item.view.destroy();sfx.play('coin');this.scene.refreshMission();}
       if(item.kind==='pickup.fragment'&&this.crystalReady&&this.mission.collectFragment(item.id)){item.view.destroy();gameState.addScore(150);sfx.play('rescue');this.scene.refreshMission();this.announce('Keeper: This crystal points to the gravity lab. Vortex: You cannot save them all.');}
     }
-    if(!this.mission.timerRunning)return;
     const pb=p.body;
     const intersects=(r:Phaser.GameObjects.Rectangle)=>r.visible&&pb.right>r.x-r.width/2&&pb.left<r.x+r.width/2&&pb.bottom>r.y-r.height/2&&pb.top<r.y+r.height/2;
-    for(const fire of this.fire)if(intersects(fire))this.scene.damagePlayer(fire.x);
-    for(const d of this.debris){
+    if(this.mission.timerRunning)for(const fire of this.fire)if(intersects(fire))this.scene.damagePlayer(fire.x);
+    if(this.mission.timerRunning)for(const d of this.debris){
       d.clock=(d.clock+delta)%4200;
       d.warning.setVisible(d.clock>=1700&&d.clock<2600);
       d.view.setVisible(d.clock>=2600&&d.clock<3250);
@@ -120,9 +123,9 @@ export class CityStage {
     for(let i=this.shots.length-1;i>=0;i--){
       const q=this.shots[i];q.ttl-=delta;q.view.x+=q.vx*Math.min(delta,50)/1000;
       const x=q.view.x,y=q.view.y;
-      let hit=q.ttl<=0||this.scene.level.isSolidAt(x,y)||x<0||x>this.scene.level.widthPx;
+      let hit=q.ttl<=0||this.scene.level.isSolidAt(x,y)||(!this.mission.equipped&&Math.abs(x-this.gateX)<15)||x<0||x>this.scene.level.widthPx;
       if(!hit&&q.hostile&&Math.abs(p.x-x)<20&&Math.abs(p.y-y)<22){this.scene.damagePlayer(x);hit=true;}
-      if(!hit&&!q.hostile)for(const child of this.scene.groups.enemies.getChildren()){
+      if(!hit&&!q.hostile&&this.mission.timerRunning)for(const child of this.scene.groups.enemies.getChildren()){
         const e=child as Enemy;
         if(e.alive&&e.active&&e.body.enable&&x>e.body.left-9&&x<e.body.right+9&&y>e.body.top-6&&y<e.body.bottom+6){this.scene.hitEnemy(e,80,time);hit=true;break;}
       }

@@ -232,7 +232,7 @@ export class GameScene extends Phaser.Scene {
   refreshMission():void {
     if(!this.mission)return;
     const s=this.mission.snapshot();this.lastMissionSecond=s.remainingSeconds;
-    this.goalLabel?.setText(s.canExit?'EXIT OPEN':'LOCKED '+s.rescued+'/'+s.required).setColor(s.canExit?'#8df7d0':'#ffd166');
+    this.goalLabel?.setText(s.canExit?'EXIT OPEN':'LOCKED '+s.rescued+'/'+s.required+(this.city?' • CRYSTAL '+(s.fragments??0)+'/1':'')).setColor(s.canExit?'#8df7d0':'#ffd166');
     if(this.level.goal){if(s.canExit)this.level.goal.clearTint();else this.level.goal.setTint(0xb5a096);}
     bus.emit('mission:changed',s);
   }
@@ -279,7 +279,7 @@ export class GameScene extends Phaser.Scene {
     if(this.finished||this.dying||!enemy.alive)return;
     const defeated=enemy instanceof CityEnemy?enemy.damage(amount,time):(enemy.kill(),true);
     this.burst(enemy.x,enemy.y,0x7eefff,defeated?10:4);
-    if(defeated){gameState.addScore(enemy.points);if(enemy instanceof CityEnemy&&enemy.elite)this.city?.eliteDefeated();}
+    if(defeated){gameState.addScore(enemy.points);if(enemy instanceof CityEnemy&&enemy.elite)this.city?.eliteDefeated(enemy.x,enemy.y);}
     this.cameras.main.shake(65,0.0035);
   }
   damagePlayer(fromX:number):void {

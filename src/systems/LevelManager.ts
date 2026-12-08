@@ -92,11 +92,12 @@ export class LevelManager {
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
               .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+              .setTint(this.def.id==='1-2' ? (exposedTop?0xc8a6a0:0x938a9e) : 0xffffff)
               .setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            this.scene.add.image(px, py, TEX.tileOneway).setTint(this.def.id==='1-2'?0xdfb1a1:0xffffff).setDepth(DEPTH.oneway);
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
