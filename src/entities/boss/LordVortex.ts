@@ -64,14 +64,16 @@ export class LordVortex extends Phaser.GameObjects.Container implements Damageab
   onDefeated?: () => void;
 
   constructor(scene: GameScene, x: number, y: number, options: BossOptions = {}) {
-    super(scene, x, y);
+    // Anchor the giant Titan (~150px tall body) so its feet stand cleanly on the floor tile.
+    const floorY = y + GAME.TILE_SIZE / 2;
+    super(scene, x, floorY - 76);
     this.gameScene = scene;
     this.fsm = new BossStateMachine(options.hp ?? BOSS_CONFIG.maxHp);
 
     this.arenaLeft = options.arenaLeft ?? x - 14 * GAME.TILE_SIZE;
-    this.arenaRight = options.arenaRight ?? x + 3 * GAME.TILE_SIZE;
-    this.arenaTop = options.arenaTop ?? y - 6 * GAME.TILE_SIZE;
-    this.arenaBottom = options.arenaBottom ?? y + 2 * GAME.TILE_SIZE;
+    this.arenaRight = options.arenaRight ?? x + 4 * GAME.TILE_SIZE;
+    this.arenaTop = options.arenaTop ?? Math.max(2 * GAME.TILE_SIZE, floorY - 14 * GAME.TILE_SIZE);
+    this.arenaBottom = options.arenaBottom ?? floorY;
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
