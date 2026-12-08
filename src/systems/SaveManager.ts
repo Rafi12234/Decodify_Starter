@@ -99,6 +99,11 @@ export class SaveManager {
     this.persist();
   }
 
+  /** Best entries are written only on completion. Repair saves created before later chapters existed. */
+  reconcileCompleted(levelIds: string[]): void {
+    this.unlockAll(levelIds.slice(1).filter((_, i) => Object.prototype.hasOwnProperty.call(this.data.best, levelIds[i])));
+  }
+
   /** Unlock every provided level id (used by the Level Select judge shortcut). */
   unlockAll(levelIds: string[]): void {
     let changed = false;

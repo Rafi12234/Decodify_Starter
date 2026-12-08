@@ -139,7 +139,7 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     if (level.mission !== undefined) {
       const m = level.mission;
       if (!isRecord(m) || !isFiniteNumber(m.timerSeconds) || m.timerSeconds <= 0 ||
-          (m.timerStart !== 'level-start' && m.timerStart !== 'city-entry' && m.timerStart !== 'reactor') || !Array.isArray(m.rescueIds) ||
+          (m.timerStart !== 'level-start' && m.timerStart !== 'city-entry' && m.timerStart !== 'reactor' && m.timerStart !== 'fortress') || !Array.isArray(m.rescueIds) ||
           (m.timerStart !== 'reactor' && m.rescueIds.length === 0) || m.rescueIds.some(id => typeof id !== 'string' || !id.trim())) {
         fail('mission needs positive timerSeconds, supported timerStart and nonempty rescueIds');
       } else {
@@ -175,6 +175,14 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
           }
           if (rows.some(row => row.includes('='))) fail('lab inversion routes require two-sided solids, not one-way platforms');
           if (objects.some(o => o.type === 'platform.moving')) fail('lab inversion routes cannot use starter moving platforms');
+        }
+        if (m.timerStart === 'fortress') {
+          if (!Array.isArray(m.requiredWeaponIds) || !m.requiredWeaponIds.includes('guardian-blade') || !m.requiredWeaponIds.includes('energy-blaster')) fail('fortress inherits weapons');
+          if (m.rescueIds.length !== 1 || m.rescueIds[0] !== 'l4-keeper') fail('fortress requires Keeper');
+          if (!Array.isArray(m.switchIds) || m.switchIds.length !== 3 || new Set(m.switchIds).size !== 3 ||
+              m.switchIds.some(id => typeof id !== 'string' || objects.filter(o => o.type === 'switch.security' && o.id === id).length !== 1)) fail('fortress requires three unique switches');
+          for (const type of ['boss.vortex','core.reactor','gate.fortress','gate.core']) if (objects.filter(o => o.type === type).length !== 1) fail('fortress requires one '+type);
+          if (rows.some(row => row.includes('=')) || objects.some(o => o.type === 'platform.moving')) fail('fortress inversion requires two-sided solids');
         }
         if (goals.length !== 1) fail('mission level must have exactly one goal');
       }

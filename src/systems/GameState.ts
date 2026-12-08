@@ -29,7 +29,14 @@ class GameState {
     if (this.currentLevelId === levelId) {
       this.coins = this.attemptBase.coins;
       this.score = this.attemptBase.score;
-    } else this.attemptBase = { coins: this.coins, score: this.score };
+    } else {
+      this.attemptBase = { coins: this.coins, score: this.score };
+      // Two bonus lives only when entering the final chapter, never on R/death restart.
+      if (levelId === '1-4') {
+        this.lives += 2;
+        bus.emit('lives:changed', { lives: this.lives });
+      }
+    }
     this.currentLevelId = levelId;
     this.levelCoins = 0;
   }
